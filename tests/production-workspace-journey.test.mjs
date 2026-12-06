@@ -294,6 +294,8 @@ scenario('128-node/256-edge owned canvas fits, pans, inspects and saves the last
     const history = document.querySelector(`#wf-history [data-wf-action="history-version"][data-version="${version}"]`);
     return selected?.value === id && status?.textContent?.trim() === `✓ 버전 ${version} · 저장됨` && save?.disabled === true && history?.isConnected === true && history.querySelector('strong')?.textContent?.trim() === `v${version} · 현재`;
   }, { id: saved.id, version: saved.version });
+  await f.page.mouse.move(0, 0);
+  await f.page.evaluate(() => document.activeElement?.blur?.());
   await screenshotBandedMobile(f.page, 'B-large');
 });
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
