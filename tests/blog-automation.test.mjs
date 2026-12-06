@@ -67,7 +67,7 @@ async function canonicalFixture(t) {
   const loadSources = () => loadBlogSources({ root, env: {}, bridgeMode: false, fetchImpl: f.noFetch });
   const loaded = await loadSources();
   const account = loaded.accounts.find(item => item.id === 'naver-banggujin');
-  const reference = await analyzeBlogReferences({ account, workspace: loaded.workspace, input: { profileUrl: 'https://in.naver.com/synthetic-author', postUrls: ['https://blog.naver.com/synthetic-author/1234567890'] }, inspectImpl: async (url, { kind }) => ({ url, status: 200, headers: { 'content-type': 'text/html' }, html: kind === 'profile' ? '<section class="hm-component-homeCover-profile-info"><h1>검증 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">팬 100,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>' : `<meta property="og:type" content="article"><article><h1>검증 메뉴 전문 글</h1><p>${'검증 메뉴의 글쓰기 구조와 실제 관측 근거를 설명하는 문장입니다. '.repeat(8)}</p><h2>핵심</h2><p>${'이미지나 문장을 복사하지 않고 독립적으로 작성해야 하는 이유입니다. '.repeat(8)}</p></article>` }) });
+  const reference = await analyzeBlogReferences({ account, workspace: loaded.workspace, input: { profileUrl: 'https://in.naver.com/synthetic-author', postUrls: ['https://blog.naver.com/synthetic-author/1234567890'] }, inspectImpl: async (url, { kind }) => ({ url, status: 200, headers: { 'content-type': 'text/html' }, html: kind === 'profile' ? '<section class="hm-component-homeCover-profile-info"><h1>검증 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">팬 300,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>' : `<meta property="og:type" content="article"><article><h1>검증 메뉴 전문 글</h1><p>${'검증 메뉴의 글쓰기 구조와 실제 관측 근거를 설명하는 문장입니다. '.repeat(8)}</p><h2>핵심</h2><p>${'이미지나 문장을 복사하지 않고 독립적으로 작성해야 하는 이유입니다. '.repeat(8)}</p></article>` }) });
   return { ...f, loaded, loadSources, account, reference };
 }
 
@@ -136,7 +136,7 @@ test('real drafting adapter gives the agent the measured plan and current person
 test('Tistory with a persona, selected menu, eligible reference and research never inherits Naver drafting policy', async t => {
   const f = await canonicalFixture(t);
   const account = { ...f.loaded.accounts.find(item => item.id === 'tistory'), persona: '독립적인 티스토리 작성 규칙', menus: ['검증 메뉴'], menuCursor: 0, nextMenu: { name: '검증 메뉴', categoryNo: null } };
-  const reference = await analyzeBlogReferences({ account, workspace: f.loaded.workspace, input: { profileUrl: 'https://in.naver.com/synthetic-author', postUrls: ['https://blog.naver.com/synthetic-author/1234567890'] }, inspectImpl: async (url, { kind }) => ({ url, status: 200, headers: { 'content-type': 'text/html' }, html: kind === 'profile' ? '<section class="hm-component-homeCover-profile-info"><a data-role="fan" data-clickcode="homeCover.fanCount">팬 100,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>' : `<meta property="og:type" content="article"><article><h1>검증 메뉴의 독립적인 설명</h1><p>${'검증 메뉴의 정보를 독립적으로 설명하는 충분한 근거 문장입니다. '.repeat(6)}</p><h2>정리</h2><p>${'문장과 이미지를 복사하지 않고 작성할 구조만 참고합니다. '.repeat(6)}</p></article>` }) });
+  const reference = await analyzeBlogReferences({ account, workspace: f.loaded.workspace, input: { profileUrl: 'https://in.naver.com/synthetic-author', postUrls: ['https://blog.naver.com/synthetic-author/1234567890'] }, inspectImpl: async (url, { kind }) => ({ url, status: 200, headers: { 'content-type': 'text/html' }, html: kind === 'profile' ? '<section class="hm-component-homeCover-profile-info"><a data-role="fan" data-clickcode="homeCover.fanCount">팬 300,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>' : `<meta property="og:type" content="article"><article><h1>검증 메뉴의 독립적인 설명</h1><p>${'검증 메뉴의 정보를 독립적으로 설명하는 충분한 근거 문장입니다. '.repeat(6)}</p><h2>정리</h2><p>${'문장과 이미지를 복사하지 않고 작성할 구조만 참고합니다. '.repeat(6)}</p></article>` }) });
   const sourceUrl = 'https://example.com/research/tistory-policy';
   const effects = [];
   const automation = createBlogAutomation({ ...f, bridgeMode: false,
@@ -185,7 +185,7 @@ for (const row of [
     const reference = await analyzeBlogReferences({ account, workspace: f.loaded.workspace,
       input: { profileUrl: 'https://in.naver.com/synthetic-author', postUrls: ['https://blog.naver.com/synthetic-author/1234567890'] },
       inspectImpl: async (url, { kind }) => ({ url, status: 200, headers: { 'content-type': 'text/html' }, html: kind === 'profile'
-        ? '<section class="hm-component-homeCover-profile-info"><h1>검증 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">팬 100,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>'
+        ? '<section class="hm-component-homeCover-profile-info"><h1>검증 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">팬 300,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>'
         : `<meta property="og:type" content="article"><article><h1>${row.nextMenu.name} 전문 글</h1><p>${`${row.nextMenu.name}의 글쓰기 구조와 실제 관측 근거를 설명하는 문장입니다. `.repeat(8)}</p><h2>핵심</h2><p>${'이미지나 문장을 복사하지 않고 독립적으로 작성해야 하는 이유입니다. '.repeat(8)}</p></article>` }),
     });
     const sourceUrl = 'https://example.com/research/effective-menu';
@@ -203,3 +203,36 @@ for (const row of [
     assert.deepEqual({ menu: writerInput.blog.account.menu, categoryNo: writerInput.blog.account.categoryNo }, row.expected);
   });
 }
+
+test('createBlogAutomation detects AGY_CLI and accepts agent agy in draft()', async t => {
+  const f = await canonicalFixture(t);
+  const agyCli = join(f.home, 'synthetic-agy');
+  await writeFile(agyCli, 'Synthetic AGY marker; never executed.');
+  const sourceUrl = 'https://example.com/research/agy-blog';
+  const automation = createBlogAutomation({
+    ...f,
+    env: { ...f.env, AGY_CLI: agyCli },
+    bridgeMode: false,
+    fetchImpl: f.noFetch,
+    executeImpl: async (_binary, args) => ({ stdout: JSON.stringify(args.includes('status') ? enabled : routed) }),
+    draftRunner: async ({ agent }) => {
+      assert.equal(agent, 'agy');
+      return { title: 'AGY 초안 제목', body: 'AGY 초안 본문입니다.', sourceEvidence: [{ url: sourceUrl, title: '관측 근거' }] };
+    },
+  });
+  const status = await automation.status();
+  const agyAgent = status.agents.find(item => item.id === 'agy');
+  assert.equal(agyAgent?.installed, true);
+  assert.equal(agyAgent?.configured, true);
+  const routing = await automation.route('Write a synthetic blog with AGY');
+  const result = await automation.draft({
+    account: f.account,
+    workspace: f.loaded.workspace,
+    reference: f.reference,
+    brief: { query: '검증 주제', sourceEvidence: [{ url: sourceUrl, title: '관측 근거' }] },
+    routing,
+    agent: 'agy',
+  });
+  assert.equal(result.title, 'AGY 초안 제목');
+  assert.equal(result.body, 'AGY 초안 본문입니다.');
+});

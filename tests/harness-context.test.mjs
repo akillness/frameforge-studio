@@ -318,3 +318,50 @@ test('regression: promotion rejects a linked editable source ancestor instead of
   assert.deepEqual(readFileSync(join(f.root, 'harness/manifest.json')), originalPointer, 'Rejected source selection must not change current authority');
   assert.equal(verifyCurrent(f.root).pointer.currentVersion, '1.0.0');
 });
+
+test('runAgent with agy passes --json-schema, --output-format json, --disable-slash-commands, -p and unwraps structured_output for video and blog jobs', async t => {
+  const f = fixture(t);
+  const calls = [];
+  const videoStructured = {
+    message: 'AGY 스토리보드 제안',
+    scenes: [{ id: 'scene-1', title: '도입', text: '핵심 내용', duration: 5, background: '#112233', kind: 'title', layout: 'center' }],
+  };
+  const videoResult = await runAgent(
+    { agent: 'agy', message: '테스트 에피소드', episode: { id: 'ep-1', title: '제목' } },
+    {
+      harnessRoot: f.root,
+      jobRoot: join(f.root, 'jobs'),
+      availabilityImpl: () => ({ agy: { available: true } }),
+      executeImpl: async (_file, args) => {
+        calls.push(args);
+        return { stdout: JSON.stringify({ status: 'SUCCESS', structured_output: videoStructured }) };
+      },
+    },
+  );
+  assert.equal(videoResult.message, 'AGY 스토리보드 제안');
+  assert.equal(videoResult.scenes.length, 1);
+  assert.ok(calls[0].includes('--json-schema'));
+  assert.equal(calls[0][calls[0].indexOf('--output-format') + 1], 'json');
+  assert.ok(calls[0].includes('--disable-slash-commands'));
+  assert.equal(calls[0].at(-2), '-p');
+
+  const blogStructured = {
+    title: 'AGY 블로그 제목',
+    body: 'AGY 블로그 본문입니다.',
+    sourceEvidence: [{ url: 'https://example.com/src', title: '출처' }],
+  };
+  const blogResult = await runAgent(
+    { agent: 'agy', jobType: 'blog', message: '블로그 글 작성', blog: { evidence: 'source only' } },
+    {
+      harnessRoot: f.root,
+      jobRoot: join(f.root, 'jobs'),
+      availabilityImpl: () => ({ agy: { available: true } }),
+      executeImpl: async (_file, args) => {
+        calls.push(args);
+        return { stdout: JSON.stringify({ status: 'SUCCESS', structured_output: blogStructured }) };
+      },
+    },
+  );
+  assert.deepEqual(blogResult, blogStructured);
+  assert.equal(calls[1].at(-2), '-p');
+});

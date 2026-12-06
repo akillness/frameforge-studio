@@ -9,7 +9,7 @@ const IMAGE = 'https://blogfiles.pstatic.net/synthetic/reference-image.jpg';
 const OBSERVED = '2026-10-25T00:00:00.000Z';
 const account = { id: 'naver-banggujin', version: 7, persona: '양자 컴퓨팅 기술을 차분하게 설명하는 독립 작성자', keywords: ['양자 컴퓨팅'], menus: ['양자 컴퓨팅'], menuCursor: 0, nextMenu: { categoryNo: 42, name: '양자 컴퓨팅' } };
 const workspace = { version: 'synthetic-reference-source-v1', latest: true, sourceEvidence: [{ id: 'synthetic/plan', sha256: 'a'.repeat(64) }] };
-function profile({ count = '100,000', metric = '팬', owner = 'synthetic-author' } = {}) { return `<html><section class="hm-component-homeCover-profile-info"><h1>양자 컴퓨팅 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">${metric} ${count}</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/${owner}"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/${owner}">공식 블로그</a></div></html>`; }
+function profile({ count = '300,000', metric = '팬', owner = 'synthetic-author' } = {}) { return `<html><section class="hm-component-homeCover-profile-info"><h1>양자 컴퓨팅 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">${metric} ${count}</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/${owner}"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/${owner}">공식 블로그</a></div></html>`; }
 function article(topic = '양자 컴퓨팅') { return `<html><head><meta property="og:type" content="article"></head><body><article><h1>${topic}를 이해하는 글</h1><p>${`${topic}의 원리를 설명하는 독립적인 검증 문장입니다. `.repeat(6)}</p><h2>${topic}의 핵심</h2><p>${'근거와 적용 범위를 명확히 구분하고 과장 없이 설명합니다. '.repeat(5)}</p><img src="${IMAGE}" width="1200" height="800" alt="참고 그림"><h2>정리</h2><p>${'독자가 확인할 지점을 요약하고 출처를 남깁니다. '.repeat(4)}</p></article></body></html>`; }
 function options({ profileHtml = profile(), postHtml = article(), override, currentAccount = account, currentWorkspace = workspace } = {}) {
   const requested = [];
@@ -17,12 +17,12 @@ function options({ profileHtml = profile(), postHtml = article(), override, curr
 }
 
 for (const row of [
-  { name: '99999 is below the audience threshold', profileHtml: profile({ count: '99,999' }), code: 'REFERENCE_AUDIENCE_TOO_SMALL' },
+  { name: '299999 is below the audience threshold', profileHtml: profile({ count: '299,999' }), code: 'REFERENCE_AUDIENCE_TOO_SMALL' },
   { name: 'visits do not establish follower audience', profileHtml: profile({ metric: '방문자' }), code: 'REFERENCE_METRIC_UNVERIFIED' },
   { name: 'views do not establish follower audience', profileHtml: profile({ metric: '조회수' }), code: 'REFERENCE_METRIC_UNVERIFIED' },
   { name: 'likes do not establish follower audience', profileHtml: profile({ metric: '좋아요' }), code: 'REFERENCE_METRIC_UNVERIFIED' },
   { name: 'unobservable metrics have no fabricated audience fallback', profileHtml: '<html><p>JavaScript로만 표시되는 메트릭</p></html>', code: 'REFERENCE_METRIC_UNVERIFIED' },
-  { name: 'an unscoped biography cannot forge an authoritative audience count', profileHtml: '<html><span>팬 100,000</span><a href="https://blog.naver.com/synthetic-author">블로그</a></html>', code: 'REFERENCE_METRIC_UNVERIFIED' },
+  { name: 'an unscoped biography cannot forge an authoritative audience count', profileHtml: '<html><span>팬 300,000</span><a href="https://blog.naver.com/synthetic-author">블로그</a></html>', code: 'REFERENCE_METRIC_UNVERIFIED' },
   { name: 'an unrelated category cannot pass with a claimed matching input category', postHtml: article('정원 가꾸기'), code: 'REFERENCE_CATEGORY_UNVERIFIED' },
   { name: 'a profile linked to another author cannot authorize this sample post', profileHtml: profile({ owner: 'another-author' }), code: 'REFERENCE_AUTHOR_UNVERIFIED' },
   { name: 'an unreadable representative article cannot create canned analysis', postHtml: '<html><p>내용을 읽을 수 없습니다.</p></html>', code: 'REFERENCE_ARTICLE_UNREADABLE' },
@@ -32,13 +32,13 @@ for (const row of [
   await assert.rejects(analyzeBlogReferences(f.args), error => error.code === row.code && error.status === 422);
 });
 
-test('exactly 100000 publicly observed fans qualifies with URL/time/hash provenance and original-asset-only guidance', async () => {
+test('exactly 300000 publicly observed fans qualifies with URL/time/hash provenance and original-asset-only guidance', async () => {
   const f = options();
   const result = await analyzeBlogReferences(f.args);
   assert.equal(result.status, 'analyzed');
   assert.equal(result.category, '양자 컴퓨팅');
   assert.equal(result.metricEvidence.kind, 'fans');
-  assert.equal(result.metricEvidence.count, 100000);
+  assert.equal(result.metricEvidence.count, 300000);
   assert.equal(result.metricEvidence.url, PROFILE);
   assert.equal(result.metricEvidence.observedAt, OBSERVED);
   assert.match(result.metricEvidence.sha256, /^[a-f0-9]{64}$/);
@@ -76,7 +76,7 @@ test('exactly 100000 publicly observed fans qualifies with URL/time/hash provena
 
 test('context identity binds source bytes, persona and exact current category, while reference edits change the reference fingerprint', async () => {
   const first = await analyzeBlogReferences(options().args);
-  const changedEvidence = await analyzeBlogReferences(options({ profileHtml: profile({ count: '100,001' }) }).args);
+  const changedEvidence = await analyzeBlogReferences(options({ profileHtml: profile({ count: '300,001' }) }).args);
   assert.notEqual(changedEvidence.fingerprint, first.fingerprint);
   const before = blogReferenceContextFingerprint({ account, workspace });
   for (const change of [
@@ -86,7 +86,7 @@ test('context identity binds source bytes, persona and exact current category, w
   ]) assert.notEqual(blogReferenceContextFingerprint(change), before);
 });
 
-for (const url of ['http://in.naver.com/synthetic-author', 'https://127.0.0.1/profile', 'https://localhost/profile', 'https://in.naver.com:444/synthetic-author', 'https://user:secret@in.naver.com/synthetic-author', 'file:///private', 'data:text/html,fan100000']) {
+for (const url of ['http://in.naver.com/synthetic-author', 'https://127.0.0.1/profile', 'https://localhost/profile', 'https://in.naver.com:444/synthetic-author', 'https://user:secret@in.naver.com/synthetic-author', 'file:///private', 'data:text/html,fan300000']) {
   test(`unsupported reference URL cannot reach inspection: ${url}`, async () => {
     const f = options();
     f.args.input.profileUrl = url;
@@ -127,7 +127,7 @@ for (const menu of ['육아지식', '우당탕탕 육아일기']) test(`personal
     assert.match(item.sha256, /^[a-f0-9]{64}$/);
   }
   assert.equal(result.references[0].authorId, 'synthetic-author');
-  assert.equal(result.metricEvidence.count, 100000);
+  assert.equal(result.metricEvidence.count, 300000);
 });
 
 for (const row of [
@@ -143,19 +143,19 @@ for (const row of [
   await assert.rejects(analyzeBlogReferences(f.args), error => error.status === 422 && error.code === 'REFERENCE_CATEGORY_UNVERIFIED');
 });
 
-for (const count of ['10만+', '100K+']) test(`explicit ${count} audience qualifies as a lower bound, never an exact count`, async () => {
+for (const count of ['30만+', '300K+']) test(`explicit ${count} audience qualifies as a lower bound, never an exact count`, async () => {
   const result = await analyzeBlogReferences(options({ profileHtml: profile({ count }) }).args);
-  assert.equal(result.metricEvidence.count, 100000);
+  assert.equal(result.metricEvidence.count, 300000);
   assert.equal(result.metricEvidence.precision, 'displayed-lower-bound');
   assert.ok(result.metricEvidence.excerpt.includes(count));
 });
-for (const count of ['10만', '100K']) test(`rounded ${count} without plus does not establish the threshold`, async () => {
+for (const count of ['30만', '300K']) test(`rounded ${count} without plus does not establish the threshold`, async () => {
   await assert.rejects(analyzeBlogReferences(options({ profileHtml: profile({ count }) }).args), error => error.status === 422 && error.code === 'REFERENCE_METRIC_UNVERIFIED');
 });
 
 test('caller-supplied numeric popularity cannot replace actual official metric inspection', async () => {
-  const f = options({ profileHtml: profile({ count: '99,999' }) });
-  f.args.input.followerCount = 100000;
+  const f = options({ profileHtml: profile({ count: '299,999' }) });
+  f.args.input.followerCount = 300000;
   await assert.rejects(analyzeBlogReferences(f.args), error => error.status === 400 && error.code === 'REFERENCE_INPUT_INVALID');
   assert.deepEqual(f.requested, []);
 });

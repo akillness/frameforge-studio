@@ -9,7 +9,7 @@ import { applyGraphOps, blueprintFor, storyboardFor, autoLayout, PATCH_OP_NAMES,
 import { validateSchema } from './schema.mjs';
 
 export const OPERATIONS_VERSION = '1.0.0';
-export const SCRIPT_AGENTS = Object.freeze(['studio', 'codex', 'jeo', 'jeopi', 'hermes']);
+export const SCRIPT_AGENTS = Object.freeze(['studio', 'agy', 'codex', 'jeo', 'jeopi', 'hermes']);
 export const AGENT_INSTRUCTIONS = 'FrameForge Studio workflow API. Start with workflow_node_types, then workflow_list/episode_list. Every change needs the current version as expectedVersion. Error codes in tool results: stale_version = re-read and re-apply (error.currentVersion when present); stale_quote = call workflow_quote again; conflict = do not retry unchanged, inspect state or ask a human. Use workflow_patch with dryRun first. Paid generation needs workflow_quote and is disabled for agents unless the operator enabled it. Review approval and publication are human-only and are not available as tools.';
 
 export function fail(status, message, code, extra) {

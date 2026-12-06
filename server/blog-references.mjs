@@ -5,6 +5,7 @@ import { isIP } from 'node:net';
 import { HttpError } from './validation.mjs';
 
 const HOSTS = new Set(['in.naver.com', 'blog.naver.com', 'm.blog.naver.com']);
+export const MIN_INFLUENCER_AUDIENCE = 300000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 12 * 1024 * 1024;
 const MAX_POSTS = 3;
@@ -25,7 +26,7 @@ export function blogReferenceContextFingerprint({ account, workspace, category =
     account: { id: account?.id, accountId: account?.accountId, platform: account?.platform, persona: account?.persona, keywords: account?.keywords, menus: account?.menus, menuEntries: account?.menuEntries, menuCursor: account?.menuCursor, nextMenu: account?.nextMenu, publicUrl: account?.publicUrl, editorUrl: account?.editorUrl, sourceEvidence: account?.sourceEvidence },
     workspace: { version: workspace?.version, sourceEvidence: workspace?.sourceEvidence, sourceRoots: workspace?.sourceRoots },
     category,
-    analysisPolicyVersion: 'blog-reference-policy-1', topicalMappingVersion: CATEGORY_MAPPING.version,
+    analysisPolicyVersion: 'blog-reference-policy-2', topicalMappingVersion: CATEGORY_MAPPING.version,
   }));
 }
 
@@ -267,9 +268,9 @@ function metric(document, observedAt) {
   }
   const verified = [...kinds.values()].filter((item) => item.precision !== 'displayed-approximate').sort((a, b) => b.count - a.count);
   const selected = verified[0];
-  if (!selected || selected.count < 100000) {
-    if ([...kinds.values()].some((item) => item.precision === 'displayed-approximate' && item.count >= 100000)) fail(422, 'REFERENCE_METRIC_UNVERIFIED', 'The abbreviated audience display has no explicit plus/lower-bound marker. Its rounding cannot prove at least 100000; choose an exact count or an explicit 100000+ public metric.');
-    fail(422, 'REFERENCE_AUDIENCE_TOO_SMALL', `The observed ${selected?.kind || 'audience'} count is ${selected?.count ?? 'below the threshold'}; a publicly observed count of at least 100000 is required.`);
+  if (!selected || selected.count < MIN_INFLUENCER_AUDIENCE) {
+    if ([...kinds.values()].some((item) => item.precision === 'displayed-approximate' && item.count >= MIN_INFLUENCER_AUDIENCE)) fail(422, 'REFERENCE_METRIC_UNVERIFIED', `The abbreviated audience display has no explicit plus/lower-bound marker. Its rounding cannot prove at least ${MIN_INFLUENCER_AUDIENCE}; choose an exact count or an explicit ${MIN_INFLUENCER_AUDIENCE}+ public metric.`);
+    fail(422, 'REFERENCE_AUDIENCE_TOO_SMALL', `The observed ${selected?.kind || 'audience'} count is ${selected?.count ?? 'below the threshold'}; a publicly observed count of at least ${MIN_INFLUENCER_AUDIENCE} is required.`);
   }
   return selected;
 }

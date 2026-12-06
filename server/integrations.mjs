@@ -1,7 +1,7 @@
 import { buildDiscordIntegrationStatus } from './discord.mjs';
 import { randomUUID } from 'node:crypto';
 
-const agentNames = ['codex', 'jeo', 'jeopi', 'hermes'];
+const agentNames = ['agy', 'codex', 'jeo', 'jeopi', 'hermes'];
 const bridgeUrl = () => process.env.AGENT_BRIDGE_URL || 'http://127.0.0.1:4311';
 async function bridge(endpoint, body) {
   if (!process.env.AGENT_BRIDGE_TOKEN) throw new Error('Host agent bridge is not configured');

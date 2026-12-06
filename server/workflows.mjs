@@ -10,7 +10,7 @@ import { validateGenerationInput } from './higgsfield.mjs';
 import * as candidates from './candidates.mjs';
 
 export const TYPES = ['trend', 'news', 'research', 'script', 'storyboard', 'layout', 'generate', 'render', 'review', 'publish'];
-const AGENTS = ['existing', 'studio', 'codex', 'jeo', 'jeopi', 'hermes'];
+const AGENTS = ['existing', 'studio', 'agy', 'codex', 'jeo', 'jeopi', 'hermes'];
 const TERMINAL = ['completed', 'failed', 'cancelled', 'awaiting_review', 'approved', 'changes_requested'];
 const MAX_ACTIVE_RUNS = 4;
 const timestamp = () => new Date().toISOString();

@@ -67,6 +67,7 @@ export function createBlogAutomation({ env = process.env, home = homedir(), exec
   const harness = path.join(home, '.agents/jev/jev-harness.mjs');
   const npmRoot = env.APPDATA ? path.join(env.APPDATA, 'npm/node_modules') : path.join(home, '.local/lib/node_modules');
   const executables = {
+    agy: env.AGY_CLI || env.ANTIGRAVITY_CLI || (process.platform === 'win32' ? path.join(home, 'AppData/Local/agy/bin/agy.exe') : 'agy'),
     codex: env.CODEX_CLI || path.join(npmRoot, '@openai/codex/bin/codex.js'),
     jeopi: env.JEOPI_CLI || path.join(home, '.bun/bin', process.platform === 'win32' ? 'jeopi.exe' : 'jeopi'),
     hermes: env.HERMES_CLI || path.join(home, process.platform === 'win32' ? 'AppData/Local/hermes/hermes-agent/venv/Scripts/hermes.exe' : '.local/bin/hermes'),
@@ -200,7 +201,7 @@ export function createBlogAutomation({ env = process.env, home = homedir(), exec
         try { return await bridge('/blog/status', {}, 15000); }
         catch { return { agents: Object.keys(executables).map(id => ({ id, label: id, role: id === 'aside' ? 'publisher' : id === 'hermes' ? 'read-only watchdog and research' : 'draft', installed: null, configured: null, exercised: false, status: 'unknown', detail: 'Host bridge unavailable; installed/configured host capabilities were not observed.' })), routing: { profile: 'jeopi', backend: 'api', status: 'unavailable', detail: 'Authenticated host Jev status is unavailable. No model request was attempted.' } }; }
       }
-      const roles = { hermes: 'read-only watchdog and research', aside: 'account-bound publisher', jeopi: 'draft and Jev API host', codex: 'draft', antigravity: 'independent review' };
+      const roles = { hermes: 'read-only watchdog and research', aside: 'account-bound publisher', agy: 'draft (Antigravity CLI)', jeopi: 'draft and Jev API host', codex: 'draft', antigravity: 'independent review' };
       const agents = Object.entries(executables).map(([id, file]) => {
         const installed = file ? existsSync(file) : null;
         const configured = Boolean(installed && (id === 'aside' || id === 'antigravity' ? false : typeof draftRunner === 'function'));
@@ -232,12 +233,12 @@ export function createBlogAutomation({ env = process.env, home = homedir(), exec
       }
     },
     async draft({ account, brief, workspace, routing: routed, agent, reference }) {
-      if (!['codex', 'jeopi', 'hermes'].includes(agent)) fail('This blog drafting agent has no inspected real CLI adapter.');
+      if (!['agy', 'codex', 'jeopi', 'hermes'].includes(agent)) fail('This blog drafting agent has no inspected real CLI adapter.');
       if (!['naver', 'github'].includes(account?.platform)) fail('No inspected platform-specific canonical drafting policy is configured for this account. Manual scratch drafts remain available; Naver media rules were not applied.');
       if (!remote && !issuedRoutes.has(routed?.receipt)) fail('The Jev receipt was not issued by this live host process; run explicit API routing again.');
       if (routed?.profile !== 'jeopi' || routed.backend !== 'api' || !routed.receipt || routed.status !== 'exercised') fail('An explicit successful current-host Jev API routing receipt is required before agent drafting.');
       const category = account.nextMenu?.name || account.menus?.[account.menuCursor];
-      if (reference?.status !== 'analyzed' || reference.category !== category || !['fans', 'neighbors', 'followers', 'subscribers'].includes(reference.metricEvidence?.kind) || !Number.isSafeInteger(reference.metricEvidence?.count) || reference.metricEvidence.count < 100000 || !/^[a-f0-9]{64}$/.test(reference.fingerprint || '') || !reference.analysis || !Array.isArray(reference.references) || !reference.references.length) throw new HttpError(409, 'A current same-category analyzed reference with an observed 100,000+ followers/subscribers metric and exact formatting plan is required before drafting.');
+      if (reference?.status !== 'analyzed' || reference.category !== category || !['fans', 'neighbors', 'followers', 'subscribers'].includes(reference.metricEvidence?.kind) || !Number.isSafeInteger(reference.metricEvidence?.count) || reference.metricEvidence.count < 300000 || !/^[a-f0-9]{64}$/.test(reference.fingerprint || '') || !reference.analysis || !Array.isArray(reference.references) || !reference.references.length) throw new HttpError(409, 'A current same-category analyzed reference with an observed 300,000+ followers/subscribers metric and exact formatting plan is required before drafting.');
       const { blogReferenceContextFingerprint } = await import('./blog-references.mjs');
       if (reference.contextFingerprint !== blogReferenceContextFingerprint({ account, workspace, category })) throw new HttpError(409, 'Reference context changed with the persona/menu/source; analyze a current reference before drafting.');
       if (remote) return bridge('/blog/draft', { account, brief, workspace, routing: routed, agent, reference });

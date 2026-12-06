@@ -24,6 +24,9 @@ const bunBinary = process.env.BUN_CLI || path.join(homedir(), '.bun/bin', proces
 const hermesBinary = process.env.HERMES_CLI || (process.platform === 'win32'
   ? path.join(homedir(), 'AppData/Local/hermes/hermes-agent/venv/Scripts/hermes.exe')
   : 'hermes');
+const agyBinary = process.env.AGY_CLI || process.env.ANTIGRAVITY_CLI || (process.platform === 'win32'
+  ? path.join(homedir(), 'AppData/Local/agy/bin/agy.exe')
+  : 'agy');
 const root = path.resolve('data/agent-work');
 function commandAvailable(binary) {
   if (path.isAbsolute(binary) || binary.includes('/') || binary.includes('\\\\')) return existsSync(binary);
@@ -62,8 +65,20 @@ export function buildBlogPrompt(body) {
 }
 const verified = new Set();
 function availability() {
-  const flags = { codex: existsSync(codexScript), jeo: existsSync(jeoScript) && existsSync(bunBinary), jeopi: existsSync(jeopiBinary), hermes: commandAvailable(hermesBinary) };
-  return Object.fromEntries(Object.entries(flags).map(([name, installed]) => [name, { available: installed, status: installed ? (verified.has(name) ? 'verified' : 'installed') : 'unavailable', detail: name === 'hermes' ? (installed ? (verified.has(name) ? '실제 응답·스키마 검증됨 · 적용/게시는 별도' : 'Hermes CLI 발견 · 인증/모델은 실행 시 확인') : 'Hermes CLI를 찾을 수 없음') : installed ? (verified.has(name) ? '실제 응답·스키마 검증됨 · 적용/게시는 별도' : 'CLI 발견 · 인증/모델은 실행 시 검증') : '호스트 CLI 설정 필요' }]));
+  const flags = { agy: commandAvailable(agyBinary), codex: commandAvailable(codexScript), jeo: existsSync(jeoScript) && existsSync(bunBinary), jeopi: existsSync(jeopiBinary), hermes: commandAvailable(hermesBinary) };
+  return Object.fromEntries(Object.entries(flags).map(([name, installed]) => [name, { available: installed, status: installed ? (verified.has(name) ? 'verified' : 'installed') : 'unavailable', detail: name === 'hermes' ? (installed ? (verified.has(name) ? '실제 응답·스키마 검증됨 · 적용/게시는 별도' : 'Hermes CLI 발견 · 인증/모델은 실행 시 확인') : 'Hermes CLI를 찾을 수 없음') : name === 'agy' ? (installed ? (verified.has(name) ? '실제 응답·스키마 검증됨 · 적용/게시는 별도' : 'AGY CLI 발견 · 인증/모델은 실행 시 검증') : 'AGY CLI를 찾을 수 없음') : installed ? (verified.has(name) ? '실제 응답·스키마 검증됨 · 적용/게시는 별도' : 'CLI 발견 · 인증/모델은 실행 시 검증') : '호스트 CLI 설정 필요' }]));
+}
+export function unwrapAgyOutput(raw) {
+  const plain = typeof raw === 'string' ? raw.trim() : '';
+  if (!plain) return '';
+  try {
+    const parsed = JSON.parse(plain);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      if (parsed.structured_output && typeof parsed.structured_output === 'object') return JSON.stringify(parsed.structured_output);
+      if (typeof parsed.response === 'string' && parsed.response.trim()) return parsed.response;
+    }
+  } catch {}
+  return raw;
 }
 export function parseResult(text) {
   const plain = text.replace(/\x1b\[[0-9;]*m/g, '').trim();
@@ -172,7 +187,7 @@ export function parseResult(text) {
 }
 export async function runAgent(body, { harnessRoot, executeImpl = execute, availabilityImpl = availability, jobRoot = root } = {}) {
   const context = loadBridgeRuntimeContract({ root: harnessRoot });
-  if (!['codex', 'jeo', 'jeopi', 'hermes'].includes(body.agent) || !availabilityImpl()[body.agent]?.available) throw new Error('Agent adapter unavailable');
+  if (!['agy', 'codex', 'jeo', 'jeopi', 'hermes'].includes(body.agent) || !availabilityImpl()[body.agent]?.available) throw new Error('Agent adapter unavailable');
   const blogJob = body.jobType === 'blog';
   if (body.jobType && !blogJob) throw new HttpError(400, 'Unsupported agent job type');
   if (typeof body.message !== 'string' || body.message.length > 12000 || (!blogJob && !body.episode)) throw new Error('Invalid agent request');
@@ -183,7 +198,19 @@ export async function runAgent(body, { harnessRoot, executeImpl = execute, avail
   await mkdir(jobDir);
   try {
     let output;
-    if (body.agent === 'codex') {
+    if (body.agent === 'agy') {
+      const schemaPath = path.join(jobDir, 'schema.json');
+      await writeFile(schemaPath, JSON.stringify(blogJob ? blogSchema : schema));
+      const agyModel = process.env.AGY_MODEL || 'gemini-4-hydrogen-medium';
+      const raw = (await executeImpl(agyBinary, [
+        '--model', agyModel,
+        '--disable-slash-commands',
+        '--output-format', 'json',
+        '--json-schema', schemaPath,
+        '-p', runtimePrompt,
+      ], { cwd: jobDir, timeout: 170000 })).stdout;
+      output = unwrapAgyOutput(raw);
+    } else if (body.agent === 'codex') {
       await writeFile(path.join(jobDir, 'schema.json'), JSON.stringify(blogJob ? blogSchema : schema));
       const out = path.join(jobDir, 'result.json');
       await executeImpl(process.execPath, [codexScript, 'exec', '--ignore-user-config', '--disable', 'shell_tool', '--sandbox', 'read-only', '--ephemeral', '--skip-git-repo-check', '--output-schema', path.join(jobDir, 'schema.json'), '--output-last-message', out, '-'], { cwd: jobDir, input: runtimePrompt, timeout: 170000 });

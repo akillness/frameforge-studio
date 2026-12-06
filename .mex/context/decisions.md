@@ -9,7 +9,7 @@ edges:
   - target: context/conventions.md
     condition: when related context is needed
 grounds_to: []
-last_updated: 2026-10-28
+last_updated: 2026-12-06
 ---
 
 # Decisions
@@ -119,3 +119,30 @@ On 2026-10-25 the user approved the recommendation: A is the default editing vie
 
 - Decide whether and how a project can explicitly import later template updates after its workflow diverges; never change existing productions silently.
 - Additional footage/still providers and broader authorized download paths remain open. The current bounded adapter supports Commons discovery and approved original-media download paths; it does not treat public thumbnails as cleared media. The no-footage fallback remains the selected story's card, not story replacement or automatic generation.
+
+## Google AI Ultra-first content creation policy — 2026-12-06
+
+User-confirmed direction: prioritize services included in the Google AI Ultra subscription whenever available across content production (Shorts, longform video, blog articles, research, imagery, and voiceover), while keeping owner approval, media-rights verification, and cost/publication gates unchanged.
+
+### Priority matrix (active vs. prioritized manual/future workflows)
+
+| Stage | Priority 1 / Primary | Priority 2 / Secondary | Current runtime status | Fallback |
+|---|---|---|---|---|
+| Text, script, ideation, blog draft, social replies | Google Antigravity (`agy` CLI: Gemini 4 Hydrogen `low`/`medium`/`high`, Carbon, Neon) | — | Active in blog autopost (`autopost_prepare_bundle.py`, `autopost_runner.mjs`), Shorts (`D:\wish_archive`, `D:\hwabin`), and FrameForge host bridge (`scripts/agent-bridge.mjs` on `:4311`) | Deterministic local templates / Studio rule-based mode |
+| Video generation (9:16 Shorts & 16:9 longform) | Google Flow (Veo / Gemini Omni, monthly Ultra Flow credits, SceneBuilder / Ingredients) | Gemini App video generation (watermark-free crop) | Active in `D:\wish_archive` (`gemini_flow` → `gemini_app`) and `D:\hwabin` (`gemini_flow`, `gemini_app`); paid Higgsfield fallback stays disabled unless explicitly approved | Local FFmpeg / canvas / rights-cleared footage |
+| Image generation, blog covers, diagrams, character sheets | Gemini App image generation (Imagen 4 / Nano Banana Pro) | Google Whisk (subject + scene + style blending for character sheets, thumbnails, Flow ingredients) | Gemini App web image generation is active as primary in blog autopost (`gemini_app_image.mjs`); Whisk is prioritized for visual/character composition workflows (manual or future integration) | Local Pillow editorial art (`render_local_editorial_art`) or license-verified CC imagery |
+| Korean voiceover / audio derivatives | Gemini App Listen (Korean TTS) | NotebookLM Audio Overviews (source-grounded explainer/dialogue summaries) | Gemini App TTS is active as primary in `D:\wish_archive` and `D:\hwabin`; NotebookLM Audio Overview is prioritized for longform/audio-summary workflows | Windows SAPI Korean voice via FrameForge host bridge |
+| Deep research, fact-checking, continuity | NotebookLM (Ultra notebook/source limits) | Gemini Deep Research | Prioritized for multi-source synthesis, channel benchmarks, and World Bible / dedupe checks alongside automated Google Trends KR / Google News KR RSS | Manual URL/evidence collection |
+| Storage, compute & API credits | Google One 20–30TB (Drive/Photos media archive), Google Workspace (Docs/Sheets/Slides), AI Studio / Gemini API monthly credits, Google Colab GPU | — | Prioritized for raw/rendered archive, editorial tracking, headless API bursts, and batch OCR/ASR preprocessing when needed | Local disk & CPU/GPU |
+
+### Guardrails
+- Subscription availability or local skill/adapter installation never replaces owner approval, media-rights evidence, or publication confirmation.
+- Never silently fall back to paid third-party providers (e.g., Higgsfield or MuAPI spend) without explicit per-batch cost confirmation.
+
+## Trend keyword + 300K+ influencer recursive self-improvement — 2026-12-06
+
+User-confirmed upgrade across blog and shorts pipelines and harness promotion (`1.7.3`):
+
+- Raised blog same-category influencer reference qualification (`MIN_INFLUENCER_AUDIENCE`) from `100,000` to **`300,000` (30만 이상)** publicly labelled followers, subscribers, Naver fans, or neighbors (`server/blog-references.mjs`, `server/blog.mjs`, `server/blog-automation.mjs`, `public/blog.*`, `docs/blog-workflow.md`, `AGENTS.md`). Visits, views, likes, unscoped biography counts, and un-plus rounded abbreviations remain rejected.
+- Added `agy` and the Google AI Ultra-first + 300K+ trend self-improvement contract to `docs/harness.md`, `.claude/agents/production-researcher.md`, and `.claude/agents/production-director.md`, promoted via immutable harness bundle `1.7.3`.
+- Both blog (`naver-blog-shared`) and shorts (`D:\wish_archive`, `D:\hwabin`, `D:\shorts-harness`) recursively feed own top-performing post/episode structures + live trend keywords + verified 300K+ influencer structural benchmarks into ideation and drafting while degrading cleanly without fabricating audience counts when live search is unavailable or unverified.

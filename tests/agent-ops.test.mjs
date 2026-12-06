@@ -461,7 +461,7 @@ test('episode_propose_storyboard with a host agent is unavailable without a brid
   const f = await fixture(t);
   const target = await f.episode();
   const before = snapshot(f.store);
-  for (const agent of ['codex', 'jeo', 'jeopi', 'hermes']) await rejection(f.call('episode_propose_storyboard', { episodeId: target.id, agent }), 503, 'agent_unavailable', `${agent} without runAgent`);
+  for (const agent of ['agy', 'codex', 'jeo', 'jeopi', 'hermes']) await rejection(f.call('episode_propose_storyboard', { episodeId: target.id, agent }), 503, 'agent_unavailable', `${agent} without runAgent`);
   await rejection(f.call('episode_propose_storyboard', { episodeId: target.id, agent: 'gpt-9' }), 400, 'invalid_arguments', 'unknown agents are schema-rejected');
   assert.equal(snapshot(f.store), before);
 });

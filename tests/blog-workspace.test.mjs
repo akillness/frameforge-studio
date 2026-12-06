@@ -31,7 +31,7 @@ async function fixture(t, overrides = {}) {
     trends: [{ keyword: query, source: '격리 검증 뉴스', url: 'https://example.com/news/verified', title: `${query} 확인된 기사` }],
     sources: [{ name: '격리 검증 뉴스', status: 'ok', query }],
   }));
-  const referenceOptions = { inspectImpl: async (url, { kind }) => ({ url, status: 200, headers: { 'content-type': 'text/html' }, html: kind === 'profile' ? '<section class="hm-component-homeCover-profile-info"><h1>테스트 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">팬 100,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>' : `<meta property="og:type" content="article"><article><h1>첫 메뉴 다음 메뉴 사용자 메뉴 · 테스트 전문 글</h1><p>${'첫 메뉴 다음 메뉴 사용자 메뉴 검증키워드 직접 저장을 근거에 따라 독립적으로 설명합니다. '.repeat(8)}</p><h2>분석과 정리</h2><p>${'원문의 문장을 복사하지 않고 구체적인 배치와 구조만 분석합니다. '.repeat(8)}</p></article>` }) };
+  const referenceOptions = { inspectImpl: async (url, { kind }) => ({ url, status: 200, headers: { 'content-type': 'text/html' }, html: kind === 'profile' ? '<section class="hm-component-homeCover-profile-info"><h1>테스트 전문 채널</h1><a data-role="fan" data-clickcode="homeCover.fanCount">팬 300,000</a></section><div class="hm-component-activeChannels-item" data-servicetype="NBLOG" data-channelurl="https://blog.naver.com/synthetic-author"><a class="hm-component-activeChannels-link" href="https://blog.naver.com/synthetic-author">공식 블로그</a></div>' : `<meta property="og:type" content="article"><article><h1>첫 메뉴 다음 메뉴 사용자 메뉴 · 테스트 전문 글</h1><p>${'첫 메뉴 다음 메뉴 사용자 메뉴 검증키워드 직접 저장을 근거에 따라 독립적으로 설명합니다. '.repeat(8)}</p><h2>분석과 정리</h2><p>${'원문의 문장을 복사하지 않고 구체적인 배치와 구조만 분석합니다. '.repeat(8)}</p></article>` }) };
   const options = { dataDir, loginToken: '', publicOrigin: '', blogOptions: { loadSources, automation, research, referenceOptions, now: () => instant }, ...overrides.app };
   let server;
   let base;
@@ -274,7 +274,7 @@ test('manual scratch persists locally but cannot be approved until a current ana
   assert.equal((await f.request(`/api/blog/drafts/${draft.id}/approval`, 'POST', { expectedVersion: draft.version, approved: true, formatReviewed: true })).status, 503);
   const blockedPublish = await f.request(`/api/blog/drafts/${draft.id}/deploy`, 'POST', { expectedVersion: draft.version, approvalId: 'unapproved-scratch' });
   assert.equal(blockedPublish.status, 503);
-  assert.match((await blockedPublish.json()).error, /same-category reference.*100000/);
+  assert.match((await blockedPublish.json()).error, /same-category reference.*300000/);
   assert.equal((await state(f)).drafts.find(item => item.id === draft.id).body, BODY);
   const reference = await analyze(f);
   const { draft: attached } = await f.ok(`/api/blog/drafts/${draft.id}`, 'PUT', { expectedVersion: draft.version, title: draft.title, body: draft.body, referenceId: reference.id });

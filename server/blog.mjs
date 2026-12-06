@@ -5,11 +5,11 @@ import { fetchTrends } from './integrations.mjs';
 import { fetchGoogleNews } from './workflows.mjs';
 import { createBlogAutomation } from './blog-automation.mjs';
 import { loadBlogSources } from './blog-sources.mjs';
-import { blogReferenceContextFingerprint } from './blog-references.mjs';
+import { blogReferenceContextFingerprint, MIN_INFLUENCER_AUDIENCE } from './blog-references.mjs';
 
 const ACCOUNT_IDS = ['naver-banggujin', 'naver-jelly_ggumi', 'naver-jennie_p', 'tistory', 'github-jellyggumi'];
 const EDITABLE = ['persona', 'keywords', 'menus', 'publicUrl', 'editorUrl'];
-const AGENTS = ['hermes', 'codex', 'jeo', 'jeopi', 'aside', 'antigravity'];
+const AGENTS = ['agy', 'hermes', 'codex', 'jeo', 'jeopi', 'aside', 'antigravity'];
 const KINDS = { account: 'blogAccounts', workspace: 'blogWorkspaces', brief: 'blogBriefs', draft: 'blogDrafts', run: 'blogRuns', approval: 'blogApprovals', schedule: 'blogSchedules', claim: 'blogMinuteClaims', reference: 'blogReferences', referenceHead: 'blogReferenceHeads' };
 const reason = (error) => error instanceof HttpError ? error.message : 'Blog operation failed. Check the local service logs and configured prerequisites.';
 const contentHash = (draft) => candidateFingerprint({ title: draft.title, body: draft.body });
@@ -125,7 +125,7 @@ export class BlogService {
           const accountId = platform === 'naver' ? id.slice(6) : platform === 'github' ? id.slice(7) : '';
           this.save('account', { id, version: 1, platform, label: id, accountId, persona: '', keywords: [], menus: [], menuCursor: 0, publicUrl: '', editorUrl: '', sourceEvidence: [], overrides: [], connection: { status: 'missing', detail: 'Canonical account configuration and scripted target verification are required.' } });
         }
-        if (!this.find('schedule', id)) this.save('schedule', { id, accountId: id, version: 1, cron: '0 9 * * *', timezone: 'Asia/Seoul', enabled: false, agent: 'hermes' });
+        if (!this.find('schedule', id)) this.save('schedule', { id, accountId: id, version: 1, cron: '0 9 * * *', timezone: 'Asia/Seoul', enabled: false, agent: 'agy' });
       }
       for (const run of this.list('run')) if (run.status === 'running') {
         this.save('run', { ...run, version: run.version + 1, status: run.kind === 'deploy' ? 'unknown' : 'interrupted', finishedAt: this.stamp(), detail: 'Service restarted before completion. Publication intent is never resubmitted.' });
@@ -202,7 +202,7 @@ export class BlogService {
   }
   currentDraft(draft, account, workspace) {
     if (draft.workspaceVersion !== workspace.version || draft.accountVersion !== account.version || draft.accountManifestHash !== candidateFingerprint(account)) throw new HttpError(409, 'Draft sources or account configuration changed. Save a new current draft before approval.');
-    if (!draft.referenceId) throw new HttpError(503, 'This manual scratch draft needs a current analyzed same-category reference with at least 100000 public followers or subscribers before owner approval');
+    if (!draft.referenceId) throw new HttpError(503, `This manual scratch draft needs a current analyzed same-category reference with at least ${MIN_INFLUENCER_AUDIENCE} public followers or subscribers before owner approval`);
     const reference = this.currentReference(account, workspace, draft.referenceId);
     if (draft.referenceFingerprint !== reference.fingerprint || candidateFingerprint(draft.appliedFormattingPlan) !== candidateFingerprint(reference.analysis)) throw new HttpError(409, 'Draft reference analysis or applied formatting plan changed. Save a new current draft before approval.');
   }
@@ -232,10 +232,10 @@ export class BlogService {
     const reference = this.find('reference', referenceId || head?.referenceId || '');
     if (!this.referenceIsCurrent(reference, account, workspace)) {
       if (!required && !referenceId) return null;
-      throw new HttpError(reference ? 409 : 503, reference ? 'Reference analysis changed or no longer matches the current account, category and sources. Analyze and save the current formatting plan again.' : 'Analyze a same-category reference with at least 100000 publicly observed followers or subscribers before writing.');
+      throw new HttpError(reference ? 409 : 503, reference ? 'Reference analysis changed or no longer matches the current account, category and sources. Analyze and save the current formatting plan again.' : `Analyze a same-category reference with at least ${MIN_INFLUENCER_AUDIENCE} publicly observed followers or subscribers before writing.`);
     }
     const metric = reference.metricEvidence;
-    if (!metric || !['fans', 'neighbors', 'followers', 'subscribers'].includes(metric.kind) || !Number.isFinite(metric.count) || metric.count < 100000 || !metric.url || !metric.sha256 || !metric.observedAt || !reference.fingerprint || !reference.contextFingerprint || !reference.references?.length || !reference.analysis) throw new HttpError(503, 'Reference lacks eligible public popularity and measured source-backed formatting evidence');
+    if (!metric || !['fans', 'neighbors', 'followers', 'subscribers'].includes(metric.kind) || !Number.isFinite(metric.count) || metric.count < MIN_INFLUENCER_AUDIENCE || !metric.url || !metric.sha256 || !metric.observedAt || !reference.fingerprint || !reference.contextFingerprint || !reference.references?.length || !reference.analysis) throw new HttpError(503, 'Reference lacks eligible public popularity and measured source-backed formatting evidence');
     return reference;
   }
   referenceFields(reference) {

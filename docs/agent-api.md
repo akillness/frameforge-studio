@@ -213,7 +213,7 @@ Drafts scenes for an episode from a brief. engine "rule-based" (agent "studio", 
 | `brief` | string (≤2000 chars) |  |  |
 | `sceneCount` | integer (≥3, ≤8) |  |  |
 | `tone` | `neutral` \\| `energetic` \\| `calm` |  |  |
-| `agent` | `studio` \\| `codex` \\| `jeo` \\| `jeopi` \\| `hermes` |  |  |
+| `agent` | `studio` \\| `agy` \\| `codex` \\| `jeo` \\| `jeopi` \\| `hermes` |  |  |
 
 Returns: `episodeId`, `baseVersion`, `scenes`, `rationale`, `engine`
 

@@ -64,7 +64,7 @@ test('unconfigured bridge status is unavailable and rejects remote calls before 
   replaceFetch(t, async () => { throw new Error('Unexpected network request'); });
   const status = await integrationStatus();
   assert.equal(status.studio.available, true);
-  for (const agent of ['codex', 'jeo', 'jeopi', 'hermes']) assert.equal(status[agent].available, false);
+  for (const agent of ['agy', 'codex', 'jeo', 'jeopi', 'hermes']) assert.equal(status[agent].available, false);
   await assert.rejects(runAgent('codex', 'test', {}), /not configured/);
   await assert.rejects(runAgent('unrecognized', 'test', {}), /Unknown agent/);
 });
@@ -82,6 +82,17 @@ test('agent bridge preserves scoped request, bearer auth and explicit failure', 
   });
   assert.deepEqual(await runAgent('jeopi', '한국어 요청', { id: 'episode-1' }), { message: '검증 결과' });
   await assert.rejects(runAgent('jeopi', '한국어 요청', { id: 'episode-1' }), /Provider unavailable/);
+});
+
+test('agent bridge routes agy requests through /run with bearer auth', async (t) => {
+  setEnvironment(t, { AGENT_BRIDGE_TOKEN: 'test-internal-token', AGENT_BRIDGE_URL: 'http://127.0.0.1:4311' });
+  replaceFetch(t, async (url, options) => {
+    assert.equal(url, 'http://127.0.0.1:4311/run');
+    assert.equal(options.headers.authorization, 'Bearer test-internal-token');
+    assert.deepEqual(JSON.parse(options.body), { agent: 'agy', message: '쇼츠 대본', episode: { id: 'ep-agy' } });
+    return new Response(JSON.stringify({ message: 'AGY 응답', scenes: [] }));
+  });
+  assert.deepEqual(await runAgent('agy', '쇼츠 대본', { id: 'ep-agy' }), { message: 'AGY 응답', scenes: [] });
 });
 
 test('process runner passes arguments without shell expansion and bounds output/failure', async () => {

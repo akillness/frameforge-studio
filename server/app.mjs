@@ -849,7 +849,7 @@ export function createApp({ dataDir = process.env.DATA_DIR || resolve('data'), l
         }
         if (request.method === 'POST' && action === 'chat') {
           if (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion !== episode.version) throw new HttpError(409, 'Episode changed before assistant execution. Refresh and review the current scenes.');
-          const agent = choice(body.agent, ['studio', 'codex', 'jeo', 'jeopi', 'hermes'], 'agent');
+          const agent = choice(body.agent, ['studio', 'agy', 'codex', 'jeo', 'jeopi', 'hermes'], 'agent');
           const message = text(body.message, 'message', 12000);
           store.record('chat.requested', { entityId: id, agent, message });
           let result;
