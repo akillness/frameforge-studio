@@ -146,13 +146,24 @@ async function waitForNoVisibleOverlay(page) {
   // vertically -- exactly the class of element that would render at the same screen
   // position in every scrolled capture band. If it does not clear in time this fails
   // closed (throws) rather than silently tiling over it.
-  await page.waitForFunction(() => [...document.querySelectorAll('*')].every(el => {
-    const style = getComputedStyle(el);
-    if (style.position !== 'fixed' && style.position !== 'sticky') return true;
-    if (style.visibility === 'hidden' || style.display === 'none') return true;
-    const rect = el.getBoundingClientRect();
-    return !(rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight);
-  }), undefined, { timeout: 9500 });
+  try {
+    await page.waitForFunction(() => [...document.querySelectorAll('*')].every(el => {
+      const style = getComputedStyle(el);
+      if (style.position !== 'fixed' && style.position !== 'sticky') return true;
+      if (style.visibility === 'hidden' || style.display === 'none') return true;
+      const rect = el.getBoundingClientRect();
+      return !(rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight);
+    }), undefined, { timeout: 9500 });
+  } catch (err) {
+    const offenders = await page.evaluate(() => [...document.querySelectorAll('*')].filter(el => {
+      const style = getComputedStyle(el);
+      if (style.position !== 'fixed' && style.position !== 'sticky') return false;
+      if (style.visibility === 'hidden' || style.display === 'none') return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+    }).map(el => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${el.className ? `.${String(el.className).trim().replace(/\s+/g, '.')}` : ''}(${getComputedStyle(el).position})`));
+    throw new Error(`${err.message} Offenders: ${offenders.join(', ')}`);
+  }
 }
 async function screenshotBandedMobile(page, name) {
   const dir = join(root, 'artifacts/production-workspace-implementation/journey-evidence'); await mkdir(dir, { recursive: true });
