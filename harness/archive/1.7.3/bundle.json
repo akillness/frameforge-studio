@@ -1,0 +1,47 @@
+{
+  "schema": "frameforge-harness-bundle/v1",
+  "version": "1.7.3",
+  "createdAt": "2026-12-06T14:01:03.330Z",
+  "files": [
+    {
+      "path": ".claude/agents/production-director.md",
+      "bytes": 3226,
+      "sha256": "ef8c0390ed31f85d23cd66a3806586daefe53523fd344e4ccfa58d8396d2a140"
+    },
+    {
+      "path": ".claude/agents/production-editor.md",
+      "bytes": 7076,
+      "sha256": "7468205a1180369b078f5ce43e431aeb5b74feb0c782ba8e7924d5f9bdf4b3e6"
+    },
+    {
+      "path": ".claude/agents/production-researcher.md",
+      "bytes": 4010,
+      "sha256": "1e9ba577056bfcb89a7ee4ef91a8d108b0c07d03c949acbbc2448ab3eebfecc9"
+    },
+    {
+      "path": ".claude/agents/production-reviewer.md",
+      "bytes": 4987,
+      "sha256": "3472af2b4136d21d2694d1d217859bd13329d96d79e5843cf3911f882725be07"
+    },
+    {
+      "path": ".claude/agents/production-supervisor.md",
+      "bytes": 6953,
+      "sha256": "e06f0a288c86d1a4ea1add1689f03718b75ddd68eac7debc23f4322cb011242d"
+    },
+    {
+      "path": ".claude/skills/production-orchestrator/SKILL.md",
+      "bytes": 14592,
+      "sha256": "fc946ad23c18f5afcbf64042c5211925b535717f658bc640ab352a79387badbf"
+    },
+    {
+      "path": "docs/harness-versioning.md",
+      "bytes": 8013,
+      "sha256": "396723304ef6057115caf9320d34d233787a984c86365e9a05bf817d4957f23b"
+    },
+    {
+      "path": "docs/harness.md",
+      "bytes": 42794,
+      "sha256": "2a6e8f9f592740980b3c8294b9b3ca67e2b43bf1b13c9eebf2abbd58dcfbfda3"
+    }
+  ]
+}

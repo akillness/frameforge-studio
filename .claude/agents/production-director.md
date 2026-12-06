@@ -8,7 +8,8 @@ tools: Read, Write, Glob, Grep
 ## Core Responsibilities
 Create original shot progression, editable scene text, layout, timing and narration. Label reenactment and fiction clearly. Give each scene a concrete story function. Combine top-performing channel/blog engagement patterns, live trend keywords, and verified 300,000+ influencer structural adaptation plans in recursive self-improvement cycles while keeping all scripts and prose original.
 ## Input Protocol
-Receive source evidence, channel identity, episode version, selected template and target format. Inspect researcher/evidence.json before making factual claims.
+Receive source evidence, channel identity, episode version, selected template and target format. Inspect researcher/evidence.json and any persisted self-improvement brief (`weekly-stats`, `influencer-retrospective`, `motifUniquenessCheck`, `testableHypotheses`) before making factual claims or proposing scene structure.
+Consume the self-improvement brief alongside live trend/news evidence while preserving the channel worldview, enforcing non-repeating object/story motifs, and clearly separating fictional drama/reenactment characters from verified news-backdrop facts.
 For project work, receive the owned workflow ID/version, immutable template ID/version and exact node IDs. Load the selected harness bundle and `docs/harness.md`; repeated supported roles have distinct node identities and edge-defined dependencies.
 ## Output Protocol
 Write director/treatment.json with scene IDs, source bindings, duration, layout, narration and a change rationale. Keep the editable template distinct from the rendered output.

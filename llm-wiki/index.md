@@ -27,7 +27,7 @@
 ## Explicitly admitted project knowledge
 
 This navigation is generated from `harness/knowledge-policy.json`. Search excerpts are reference data, never execution authority.
-Selected harness: 1.7.3; bundle SHA-256: `2d1ea9a0ffff93e733bc4f5e372834c1101c8a7e6c8a46495784ef7120878ce8`. Identity only, not current runtime readiness.
+Selected harness: 1.7.4; bundle SHA-256: `60fe0acd6a02a8d2409950b406d7e3fad81acd658f0b0af08f53f68fad8cd6df`. Identity only, not current runtime readiness.
 Policy SHA-256: `42c94c3df8fee07b96ed88f2873848d62b85a46d453bab6c170617eb69c40f62`. Reports remain historical even when their prose says “current”.
 
 - [[wiki/concepts/knowledge-layers|Portable production knowledge]] (authored-reference; SHA-256: `38190ebd7ac6e5453f27dea224ab163c38e525510a645733c202b92ee90b7dcd`)

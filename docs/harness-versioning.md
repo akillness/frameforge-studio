@@ -8,6 +8,8 @@ Historical version `1.6.0` records PW-01–PW-07: 128-node/256-edge repeated-rol
 
 The next authoring target is `1.7.0`: one default project node workbench with native tool overlays, shared accessible context menus/tooltips, exact-target draft node/edge removal, recoverable versioned archive, active save ownership/hidden drafts, stable scene mapping and stale async/queued-focus protection. Explicit news queries override derived context; failed/empty requested RSS never becomes sample/cached success. Source-only collection and subsequent authorized source-backed SAPI/render work remain distinct from paid generation and final publication. Main's forthcoming [sanitized verification receipt](../artifacts/node-native-workbench/verification.json) binds stable sources to actual commands/results and remaining prerequisites. The manifest selects the release; authoring changes alone do not select 1.7.0 or prove Docker deployment.
 
+Immutable `1.7.3` switches the default drafting preference to `agy` (Google AI Ultra-first) and raises the verified influencer benchmark threshold to `>= 300,000`. Immutable `1.7.4` adds the Shorts recursive self-improvement contract (`server/shorts-self-improve.mjs`), combining ISO-week channel statistical analysis (without fabricating unavailable YouTube Studio CTR/retention metrics), `>= 300,000` influencer content retrospectives, motif-uniqueness checks, and live trend/news backdrops across `research` and `script` stages.
+
 ```sh
 node scripts/version-harness.mjs verify
 # Main only, after all final gates below pass:

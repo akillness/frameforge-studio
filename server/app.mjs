@@ -20,6 +20,7 @@ import { createAgentOperations, OPERATIONS_VERSION, AGENT_INSTRUCTIONS } from '.
 import { createMcpCore, validateHttpHeaders, rpcError, errorEnvelope, ERROR as MCP_ERROR } from './mcp.mjs';
 import { toOpenApi, toToolDefinitions } from './agent-docs.mjs';
 import { DiscordService } from './discord.mjs';
+import { fetchChannelPublicFeed, fetchAndVerifyYouTubeInfluencer, buildInfluencerRetrospective, analyzeWeeklyChannelStats, composeSelfImprovementBrief } from './shorts-self-improve.mjs';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_JSON = 1024 * 1024;
@@ -113,7 +114,7 @@ async function generationCall(operation) {
 }
 
 /** Dependency overrides are for local tests; production imports actual adapters. */
-export function createApp({ dataDir = process.env.DATA_DIR || resolve('data'), loginToken = process.env.LOGIN_TOKEN || '', publicOrigin = process.env.PUBLIC_ORIGIN, integrations, renderer, speech, generation, generationOptions, platformSessions: injectedPlatformSessions, platformSessionOptions, mediaOptions, youtubeOptions, publicationOptions, blogOptions, agentApiOptions, discordOptions } = {}) {
+export function createApp({ dataDir = process.env.DATA_DIR || resolve('data'), loginToken = process.env.LOGIN_TOKEN || '', publicOrigin = process.env.PUBLIC_ORIGIN, integrations, renderer, speech, generation, generationOptions, platformSessions: injectedPlatformSessions, platformSessionOptions, mediaOptions, youtubeOptions, publicationOptions, blogOptions, agentApiOptions, discordOptions, selfImprovementOptions } = {}) {
   if (loginToken && (typeof loginToken !== 'string' || loginToken.length < 16)) throw new Error('LOGIN_TOKEN must contain at least 16 characters');
   if (publicOrigin) {
     const parsed = new URL(publicOrigin);
@@ -581,6 +582,17 @@ export function createApp({ dataDir = process.env.DATA_DIR || resolve('data'), l
     const youtubeChannel = /^\/api\/channels\/([^/]+)\/youtube$/.exec(path);
     if (request.method === 'GET' && youtubeChannel) return json(response, 200, await youtube.status(decodeURIComponent(youtubeChannel[1])));
     if (request.method === 'DELETE' && youtubeChannel) return json(response, 200, await youtube.disconnect(decodeURIComponent(youtubeChannel[1])));
+    const channelSelfImprovement = /^\/api\/channels\/([^/]+)\/self-improvement$/.exec(path);
+    if (request.method === 'GET' && channelSelfImprovement) {
+      const channel = store.get('channels', decodeURIComponent(channelSelfImprovement[1]));
+      const byChannel = (kind) => store.list(kind).filter((item) => item.channelId === channel.id);
+      return json(response, 200, {
+        channelId: channel.id,
+        cycles: byChannel('selfImprovementCycles'),
+        retrospectives: byChannel('influencerRetrospectives'),
+        weeklyStats: byChannel('weeklyStatsSnapshots'),
+      });
+    }
     const publicationApproval = /^\/api\/publication\/approvals\/([^/]+)$/.exec(path);
     if (request.method === 'GET' && publicationApproval) return json(response, 200, await publication.state(decodeURIComponent(publicationApproval[1])));
     const episodePublications = /^\/api\/episodes\/([^/]+)\/publications$/.exec(path);
@@ -810,6 +822,62 @@ export function createApp({ dataDir = process.env.DATA_DIR || resolve('data'), l
         const email = optionalText(body.accountEmail, 'accountEmail', 254);
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Invalid account email');
         return write('channels', { name: text(body.name, 'name', 160), category: text(body.category, 'category', 100), platform: text(body.platform, 'platform', 80), externalId: optionalText(body.externalId, 'externalId', 200), accountEmail: email, sample: false });
+      }
+      const channelSelfImprovePost = /^\/api\/channels\/([^/]+)\/self-improvement\/(weekly-stats|retrospective|brief)$/.exec(path);
+      if (request.method === 'POST' && channelSelfImprovePost) {
+        const channel = store.get('channels', decodeURIComponent(channelSelfImprovePost[1]));
+        const action = channelSelfImprovePost[2];
+        if (action === 'weekly-stats') {
+          let entries = body.entries;
+          let sourceMeta = body.sourceMeta || null;
+          if (!Array.isArray(entries)) {
+            const feed = await fetchChannelPublicFeed(channel.externalId, selfImprovementOptions);
+            entries = feed.entries;
+            sourceMeta = { mode: 'youtube-atom-feed', feedUrl: feed.feedUrl, fetchedAt: feed.fetchedAt, sha256: feed.sha256, channelTitle: feed.channelTitle };
+          } else {
+            sourceMeta = sourceMeta && typeof sourceMeta === 'object' ? sourceMeta : { mode: 'supplied-entries' };
+          }
+          const snapshot = store.save('weeklyStatsSnapshots', analyzeWeeklyChannelStats({ channel, entries, timezone: body.timezone || 'Asia/Seoul', sourceMeta }));
+          store.record('self_improvement.weekly_stats_recorded', { entityId: snapshot.id, channelId: channel.id, totalEpisodes: snapshot.totalEpisodes });
+          return json(response, 201, snapshot);
+        }
+        if (action === 'retrospective') {
+          let metricEvidence = body.metricEvidence;
+          if (body.fetchChannelUrl) {
+            metricEvidence = await fetchAndVerifyYouTubeInfluencer(body.fetchChannelUrl, selfImprovementOptions);
+          }
+          const { fetchChannelUrl, ...rest } = body;
+          const record = store.save('influencerRetrospectives', buildInfluencerRetrospective({
+            channel,
+            input: { ...rest, channelUrl: body.channelUrl || fetchChannelUrl, metricEvidence },
+          }));
+          store.record('self_improvement.retrospective_recorded', { entityId: record.id, channelId: channel.id, creatorName: record.creatorName, audienceCount: record.metricEvidence.count });
+          return json(response, 201, record);
+        }
+        if (action === 'brief') {
+          const retroId = body.retrospectiveId ? text(body.retrospectiveId, 'retrospectiveId', 80) : null;
+          const statsId = body.weeklyStatsId ? text(body.weeklyStatsId, 'weeklyStatsId', 80) : null;
+          const retrospective = retroId
+            ? store.get('influencerRetrospectives', retroId)
+            : store.list('influencerRetrospectives').find((item) => item.channelId === channel.id);
+          if (retroId && retrospective.channelId !== channel.id) throw new HttpError(409, 'Retrospective belongs to a different channel');
+          const weeklyStats = statsId
+            ? store.get('weeklyStatsSnapshots', statsId)
+            : store.list('weeklyStatsSnapshots').find((item) => item.channelId === channel.id);
+          if (statsId && weeklyStats.channelId !== channel.id) throw new HttpError(409, 'Weekly stats snapshot belongs to a different channel');
+          const previousCycles = store.list('selfImprovementCycles').filter((item) => item.channelId === channel.id);
+          const cycle = store.save('selfImprovementCycles', composeSelfImprovementBrief({
+            channel,
+            storySeed: body.storySeed,
+            trends: body.trends,
+            newsArticles: body.newsArticles,
+            retrospective,
+            weeklyStats,
+            previousCycles,
+          }));
+          store.record('self_improvement.brief_created', { entityId: cycle.id, channelId: channel.id, cycleNumber: cycle.cycleNumber });
+          return json(response, 201, cycle);
+        }
       }
       if (request.method === 'POST' && path === '/api/episodes') {
         const channel = store.get('channels', text(body.channelId, 'channelId', 80));

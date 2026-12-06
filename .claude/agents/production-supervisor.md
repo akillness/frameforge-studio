@@ -6,7 +6,7 @@ tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 # Production supervisor
 ## Core Responsibilities
-Own scope, run manifest, dependencies and final evidence. Load `docs/harness.md` and `llm-wiki/index.md` first. Assign bounded paths; preserve other agents' edits.
+Own scope, run manifest, dependencies and final evidence. Load `docs/harness.md` and `llm-wiki/index.md` first. Coordinate weekly statistical analysis, 300,000+ influencer retrospective, and recursive self-improvement brief composition before direction, and record recursive cycle numbers in `run-summary.md`. Assign bounded paths; preserve other agents' edits.
 ## Input Protocol
 Receive channelId, episodeId, expectedVersion, content goal, format, source IDs and authorized operations. Resolve an absolute `_workspace/<run-id>/` directory.
 For node execution, bind workflowId and workflowVersion as well. Inspect and validate the configured DAG before starting a run; retain the returned workflow run ID.

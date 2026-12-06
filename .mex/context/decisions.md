@@ -141,8 +141,9 @@ User-confirmed direction: prioritize services included in the Google AI Ultra su
 
 ## Trend keyword + 300K+ influencer recursive self-improvement — 2026-12-06
 
-User-confirmed upgrade across blog and shorts pipelines and harness promotion (`1.7.3`):
+User-confirmed upgrade across blog and shorts pipelines and harness promotions (`1.7.3` → `1.7.4`):
 
 - Raised blog same-category influencer reference qualification (`MIN_INFLUENCER_AUDIENCE`) from `100,000` to **`300,000` (30만 이상)** publicly labelled followers, subscribers, Naver fans, or neighbors (`server/blog-references.mjs`, `server/blog.mjs`, `server/blog-automation.mjs`, `public/blog.*`, `docs/blog-workflow.md`, `AGENTS.md`). Visits, views, likes, unscoped biography counts, and un-plus rounded abbreviations remain rejected.
 - Added `agy` and the Google AI Ultra-first + 300K+ trend self-improvement contract to `docs/harness.md`, `.claude/agents/production-researcher.md`, and `.claude/agents/production-director.md`, promoted via immutable harness bundle `1.7.3`.
-- Both blog (`naver-blog-shared`) and shorts (`D:\wish_archive`, `D:\hwabin`, `D:\shorts-harness`) recursively feed own top-performing post/episode structures + live trend keywords + verified 300K+ influencer structural benchmarks into ideation and drafting while degrading cleanly without fabricating audience counts when live search is unavailable or unverified.
+- Added the Shorts recursive self-improvement engine (`server/shorts-self-improve.mjs`, `scripts/shorts-self-improve.mjs`, `/api/channels/:id/self-improvement/*`, and `research`/`script` wiring in `server/workflows.mjs`), combining ISO-week channel statistics (keeping unexposed YouTube Studio CTR/retention explicitly in `unavailableMetrics`), verified `>= 300,000` influencer content retrospectives, motif-uniqueness checks, and live trend/news backdrops, promoted via immutable harness bundle `1.7.4`.
+- Both blog (`naver-blog-shared`) and shorts (`D:\wish_archive`, `D:\hwabin`, `D:\shorts-harness`, FrameForge `server/shorts-self-improve.mjs`) recursively feed own top-performing post/episode structures + weekly statistics + live trend keywords + verified 300K+ influencer structural retrospectives into ideation and drafting while degrading cleanly without fabricating audience counts or private analytics.
