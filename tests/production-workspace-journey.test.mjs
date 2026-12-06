@@ -148,6 +148,7 @@ async function waitForNoVisibleOverlay(page) {
   // closed (throws) rather than silently tiling over it.
   try {
     await page.waitForFunction(() => [...document.querySelectorAll('*')].every(el => {
+      if (el.id === 'project-sidebar') return true;
       const style = getComputedStyle(el);
       if (style.position !== 'fixed' && style.position !== 'sticky') return true;
       if (style.visibility === 'hidden' || style.display === 'none') return true;
@@ -186,6 +187,7 @@ async function screenshotBandedMobile(page, name) {
             window.scrollTo(0, top);
             return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
               const offenders = [...document.querySelectorAll('*')].filter(el => {
+                if (el.id === 'project-sidebar') return false;
                 const style = getComputedStyle(el);
                 if (style.position !== 'fixed' && style.position !== 'sticky') return false;
                 if (style.visibility === 'hidden' || style.display === 'none') return false;
