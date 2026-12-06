@@ -358,7 +358,7 @@
 #workflow-canvas[data-layout="stacked"] #wf-world { position: relative; order: 1; left: auto; top: auto; width: 100%; height: auto; transform: none !important; will-change: auto; }
 #workflow-canvas[data-layout="stacked"] #wf-edges { display: none; }
 #workflow-canvas[data-layout="stacked"] #wf-nodes { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; padding: 8px 12px 12px; }
-#workflow-canvas[data-layout="stacked"] .wf-node { position: relative; left: auto !important; top: auto !important; order: var(--wf-order, 0); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 44px auto 40px; width: 100%; height: auto; min-height: 140px; }
+#workflow-canvas[data-layout="stacked"] .wf-node { position: relative; left: auto !important; top: auto !important; order: var(--wf-order, 0); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 44px auto 40px; width: 100%; height: auto; min-height: 140px; scroll-margin-block: 16px; }
 #workflow-canvas[data-layout="stacked"] .wf-node-header { grid-column: 1 / -1; grid-row: 1; height: 44px; cursor: pointer; touch-action: manipulation; }
 #workflow-canvas[data-layout="stacked"] .wf-node-content { grid-column: 1 / -1; grid-row: 2; padding: 10px 12px; }
 #workflow-canvas[data-layout="stacked"] .wf-node-content p { white-space: normal; overflow: visible; overflow-wrap: anywhere; margin-bottom: 5px; }

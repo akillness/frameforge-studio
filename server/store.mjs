@@ -16,6 +16,12 @@ const MIN_TREND_RETENTION_MS = DEFAULT_TREND_RETENTION_MS;
  * pruning protection in exactly one place. */
 export const REFERENCE_BEARING_TABLES = ['history', 'workflow_history', 'workflow_reviews', 'workflow_node_reviews'];
 const now = () => new Date().toISOString();
+const nextUpdatedAt = (previous) => {
+  const candidate = now();
+  const prevMs = Date.parse(previous);
+  const candMs = Date.parse(candidate);
+  return Number.isFinite(prevMs) && (!Number.isFinite(candMs) || candMs <= prevMs) ? new Date(prevMs + 1).toISOString() : candidate;
+};
 const recordToken = (record) => createHash('sha256').update(JSON.stringify(record)).digest('hex');
 const trendDate = (value, fallback = now()) => {
   const parsed = new Date(value || fallback);
@@ -880,7 +886,7 @@ export class Store {
     try {
       const previous = this.get('channels', idValue);
       if (previous.updatedAt !== expectedUpdatedAt) throw new HttpError(409, `Channel changed: current updatedAt is ${previous.updatedAt}. Reload before saving.`);
-      next = { ...previous, externalId, updatedAt: now() };
+      next = { ...previous, externalId, updatedAt: nextUpdatedAt(previous.updatedAt) };
       this.save('channels', next);
       this.record('channels.externalIdSet', { entityId: idValue, externalId });
       this.db.exec('COMMIT');
@@ -903,7 +909,7 @@ export class Store {
       try {
         const previous = this.get('channels', id);
         if (recordToken(previous) !== body.expectedRecord) throw new HttpError(409, 'Channel changed. Reload before saving.');
-        next = { ...previous, name, updatedAt: now() };
+        next = { ...previous, name, updatedAt: nextUpdatedAt(previous.updatedAt) };
         this.save('channels', next);
         this.record('channels.updated', { entityId: id, reason: 'knowledge edited', actorRole: 'admin' });
         this.db.exec('COMMIT');

@@ -1269,13 +1269,43 @@ function mountMusicGeneration(dialog) {
     if (!live()) return;
     const job=model.job, outputs=Array.isArray(job?.outputs)?job.outputs:[];
     const unknown=blocked();
+    const unknownHtml=unknown?'<p role="alert">이전 제출 결과를 확인할 수 없습니다. 중복 과금을 피하려면 제공자 기록을 먼저 확인하세요.</p>':'';
+    const errorHtml=model.error?`<p role="alert">${esc(model.error)}</p>`:'';
+    const modelOptionsHtml=`<option value="">모델 선택</option>${model.models.map(item=>`<option value="${esc(item.id)}" ${item.id===model.model?'selected':''}>${esc(item.name || item.id)}</option>`).join('')}`;
+    const modelsKey=JSON.stringify(model.models.map(item=>[item.id,item.name || item.id]));
+    const schemaFieldsHtml=model.schema ? (model.schema.parameters || []).filter(field=>field.name!=='prompt' && !/array|object/.test(field.type || '')).map(fieldHtml).join('') : '<p class="hint">음악 모델의 실제 설정을 불러오세요.</p>';
+    const schemaKey=`${model.transport}:${model.schema?.id || ''}`;
+    const quoteHtml=quoteValid()?`<div role="status">견적: ${esc(model.quote.credits)} 크레딧 · 유효 기간 ${esc(model.quote.expiresAt)}<p>제공자 견적이며 실제 청구액은 다를 수 있습니다. 승인하면 비용이 발생할 수 있습니다.</p><pre>${esc(JSON.stringify(model.quote.input,null,2))}</pre></div><button type="button" data-music-action="submit" ${model.loading || unknown?'disabled':''}>견적 승인 및 생성</button>`:'';
+    const cancelHtml=model.submitting?'<button type="button" disabled>제출 중 · 취소할 수 없음</button>':'<button type="button" data-music-action="cancel">생성 취소</button>';
     const jobHtml=job ? `<div role="status" aria-live="polite">음악 작업 ${esc(job.id)} · ${esc(job.status)}${job.error?` · ${esc(job.error)}`:''}${job.status==='submission_unknown'?' · 제출 여부를 확인할 수 없습니다. 제공자 기록을 확인하기 전 다시 생성하지 마세요.':''}</div>${outputs.length ? `<fieldset><legend>생성 결과 선택</legend>${outputs.map((output,index)=>`<label><input type="radio" name="music-generation-output" aria-label="생성 결과 ${index+1}" value="${esc(output.uploadId)}" ${model.selected===output.uploadId?'checked':''}>생성 결과 ${index+1}</label>${/^\/api\/uploads\/[a-zA-Z0-9_-]+\.(mp3|wav|ogg)$/i.test(output.url || '')?`<audio controls preload="none" src="${esc(output.url)}" aria-label="생성 결과 ${index+1} 듣기"></audio>`:''}`).join('')}</fieldset><label><input type="checkbox" data-music-rights ${model.rights?'checked':''}>생성 음악 이용 권리 확인</label><p class="hint">권리 확인은 사용자의 확인 기록이며 공개 허가가 아닙니다. 음악 포함 프로젝트의 게시는 차단됩니다.</p><button type="button" data-music-action="apply" ${!model.selected || !model.rights || model.loading?'disabled':''}>선택한 음악 적용</button>`:''}${job.providerRequestId && ['manual_recovery','polling_failed','import_failed'].includes(job.status)?'<button type="button" data-music-action="recover">기존 작업 복구</button>':''}` : '';
-    const form=model.open ? `<div><label>음악 생성 연결<select aria-label="음악 생성 연결" data-music-transport><option value="api" ${model.transport==='api'?'selected':''}>API</option><option value="cli" ${model.transport==='cli'?'selected':''}>CLI</option></select></label><label>음악 생성 모델<select aria-label="음악 생성 모델" data-music-model><option value="">모델 선택</option>${model.models.map(item=>`<option value="${esc(item.id)}" ${item.id===model.model?'selected':''}>${esc(item.name || item.id)}</option>`).join('')}</select></label><label>음악 생성 프롬프트<textarea aria-label="음악 생성 프롬프트" data-music-prompt maxlength="10000">${esc(model.prompt)}</textarea></label>${model.schema ? (model.schema.parameters || []).filter(field=>field.name!=='prompt' && !/array|object/.test(field.type || '')).map(fieldHtml).join('') : '<p class="hint">음악 모델의 실제 설정을 불러오세요.</p>'}<button type="button" data-music-action="quote" ${model.loading || unknown?'disabled':''}>음악 생성 견적</button>${quoteValid()?`<div role="status">견적: ${esc(model.quote.credits)} 크레딧 · 유효 기간 ${esc(model.quote.expiresAt)}<p>제공자 견적이며 실제 청구액은 다를 수 있습니다. 승인하면 비용이 발생할 수 있습니다.</p><pre>${esc(JSON.stringify(model.quote.input,null,2))}</pre></div><button type="button" data-music-action="submit" ${model.loading || unknown?'disabled':''}>견적 승인 및 생성</button>`:''}${model.submitting?'<button type="button" disabled>제출 중 · 취소할 수 없음</button>':'<button type="button" data-music-action="cancel">생성 취소</button>'}</div>` : '<button type="button" data-music-action="open">음악 생성 열기</button>';
-    host.innerHTML=`<section class="section-spacer" aria-label="음악 생성"><h4>Higgsfield 음악 생성</h4><p class="hint">견적과 승인 없이 생성하지 않습니다. 실제 제공자 가용성과 가격은 요청 시 확인합니다.</p>${unknown?'<p role="alert">이전 제출 결과를 확인할 수 없습니다. 중복 과금을 피하려면 제공자 기록을 먼저 확인하세요.</p>':''}${model.error?`<p role="alert">${esc(model.error)}</p>`:''}${form}${jobHtml}</section>`;
+    const existingForm=model.open ? host.querySelector('[data-music-form]') : null;
+    if (existingForm) {
+      // Patch dynamic regions in-place so async model/schema loads never detach focused inputs mid-typing.
+      const patch = (selector, html) => { const el=host.querySelector(selector); if (el && el.innerHTML!==html) el.innerHTML=html; };
+      patch('[data-music-unknown]', unknownHtml);
+      patch('[data-music-error]', errorHtml);
+      const transportEl=existingForm.querySelector('[data-music-transport]');
+      if (transportEl && transportEl.value!==model.transport) transportEl.value=model.transport;
+      const modelEl=existingForm.querySelector('[data-music-model]');
+      if (modelEl) {
+        if (modelEl.dataset.modelsKey!==modelsKey) { modelEl.innerHTML=modelOptionsHtml; modelEl.dataset.modelsKey=modelsKey; }
+        if (modelEl.value!==model.model) modelEl.value=model.model;
+      }
+      const fieldsEl=existingForm.querySelector('[data-music-fields]');
+      if (fieldsEl && fieldsEl.dataset.schemaKey!==schemaKey) { fieldsEl.innerHTML=schemaFieldsHtml; fieldsEl.dataset.schemaKey=schemaKey; }
+      patch('[data-music-quote]', quoteHtml);
+      patch('[data-music-cancel-slot]', cancelHtml);
+      patch('[data-music-job]', jobHtml);
+      updateButtons();
+      return;
+    }
+    const form=model.open ? `<div data-music-form><label>음악 생성 연결<select aria-label="음악 생성 연결" data-music-transport><option value="api" ${model.transport==='api'?'selected':''}>API</option><option value="cli" ${model.transport==='cli'?'selected':''}>CLI</option></select></label><label>음악 생성 모델<select aria-label="음악 생성 모델" data-music-model data-models-key="${esc(modelsKey)}">${modelOptionsHtml}</select></label><label>음악 생성 프롬프트<textarea aria-label="음악 생성 프롬프트" data-music-prompt maxlength="10000">${esc(model.prompt)}</textarea></label><div data-music-fields data-schema-key="${esc(schemaKey)}">${schemaFieldsHtml}</div><button type="button" data-music-action="quote" ${model.loading || unknown?'disabled':''}>음악 생성 견적</button><div data-music-quote>${quoteHtml}</div><div data-music-cancel-slot>${cancelHtml}</div></div>` : '<button type="button" data-music-action="open">음악 생성 열기</button>';
+    host.innerHTML=`<section class="section-spacer" aria-label="음악 생성"><h4>Higgsfield 음악 생성</h4><p class="hint">견적과 승인 없이 생성하지 않습니다. 실제 제공자 가용성과 가격은 요청 시 확인합니다.</p><div data-music-unknown>${unknownHtml}</div><div data-music-error>${errorHtml}</div>${form}<div data-music-job>${jobHtml}</div></section>`;
     updateButtons();
   };
   model.renderCurrent=renderPanel;
   const updateButtons = () => {
+    const quoteBtn=host.querySelector('[data-music-action="quote"]'); if (quoteBtn) quoteBtn.disabled=model.loading || blocked();
     const submit=host.querySelector('[data-music-action="submit"]'); if (submit) submit.disabled=!quoteValid() || model.loading || blocked();
     const apply=host.querySelector('[data-music-action="apply"]'); if (apply) { const reason=projectEditReason(owner); apply.disabled=!model.selected || !model.rights || model.loading || Boolean(reason); apply.title=reason; }
   };
