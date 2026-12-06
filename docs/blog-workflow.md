@@ -182,6 +182,7 @@ Main이 관찰한 최종 명령과 실제 배포 결과는 [sanitized verificati
 | 계정 신원 / 공개 게시 | 최종 배포의 호스트 스크립트로 세 Naver 계정의 현재 MyInfo 신원과 acting-tab 복귀를 다시 확인했다. 비밀번호 입력·MFA 자동화·새 자격 증명 로그인 증명은 아니다. Naver/Tistory의 완전한 공통 publisher는 **미구성**이며 공개 발행 0건이다. Tistory는 자체 persona/menu/작성 정책도 필요하다. |
 | GitHub 게시 | 기존 approved editorial package와 exact plan 경로만 연결했다. 실제 checkout, 패키지/이미지 검증, 별도 exact Git 동의와 현재 권한이 없으므로 commit/push는 실행하지 않았다. commit→Pages→독립 공개 전체 본문 증명도 없다. |
 | 앱 배포 / 데이터 / 예약 | 수정한 실제 이미지가 healthy이고 체크한 runtime 파일 **12개 hash**가 소스와 일치한다. 최종 교정 배포 직전 **441 entities**, history/settings/workflow 행의 hash multiset, 미디어 **29/29**를 그대로 보존했다. 이전 최초 배포의 390개 baseline도 보존했다. 현재 5개 예약은 모두 disabled, 실제 OS routine 활성화 0건이며 due 초안만 처리하는 동작은 격리 검증이다. |
+| 외부 수익화 실험 연동 (`monetization-lab`) | 형제 `naver-blog-harness` 저장소의 `workspaces/monetization-lab/` (`\MonetizationLab_TwiceDaily`, 09:30/22:00 KST)은 Jev `agy` 프로필(`systemone`: `route-skills`, `rerank`, `review`, `evaluate-run`)과 `agy.exe`로 블로그 3종·쿠팡 파트너스(`subId`/`priority_coupang_queries`)·티스토리(`tistory-buildlog`)·쇼츠 3종 수익화 실험을 1주 단위로 설계·적용해 `state/monetization-cues.json`과 Discord DM으로 전달한다. 외부 도메인 배포와 결제 링크 개설은 사람 승인을 유지한다. |
 
 런북·MEX 맥락과 외부 canonical 포인터 변경은 현재 로컬 작업 트리에만 저장했다. Git commit/push로 공유하지 않았고, 비밀 키·쿠키·탭 ID·개인 원본 본문은 이 문서나 공개 검증 자료에 넣지 않는다.
 

@@ -1,9 +1,9 @@
 {
   "schema": "frameforge-harness-current/v1",
-  "currentVersion": "1.7.4",
-  "bundlePath": "versions/1.7.4",
-  "bundleSha256": "60fe0acd6a02a8d2409950b406d7e3fad81acd658f0b0af08f53f68fad8cd6df",
-  "previousVersion": "1.7.3",
+  "currentVersion": "1.7.5",
+  "bundlePath": "versions/1.7.5",
+  "bundleSha256": "aa79bb5182629fe34cc4e0ca5277f2fb455ede843f6eb2927f1befcf86c6cde6",
+  "previousVersion": "1.7.4",
   "action": "promote",
-  "updatedAt": "2026-12-06T15:54:56.492Z"
+  "updatedAt": "2026-12-06T16:06:27.983Z"
 }

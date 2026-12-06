@@ -185,6 +185,7 @@ Before switching the production URL, compare imported IDs and versions with the 
 - `llm-wiki/index.md`: human-readable project knowledge; immutable source excerpts under `raw/` and OKF v0.1 atoms under `wiki/`.
 - `.mex/ROUTER.md`: task-specific code context, populated architecture notes and a real CLI graph/check receipt.
 - `.graphify/GRAPH_REPORT.md`: structural graph provenance and limitations; `.graphify/graph.html` is a navigable export.
+- External `naver-blog-harness` `workspaces/monetization-lab/` runs a twice-daily Jev (`agy` / `systemone`) 1-week monetization sprint over Naver blogs, Coupang Partners (`subId` / `priority_coupang_queries` via `state/monetization-cues.json`), Tistory (`tistory-buildlog`), and Shorts channels with Discord DM reporting; external deployments and paid actions remain human-approved.
 - Application data has its own episode history and generated knowledge export. Build-time code graphs are not the live channel database.
 
 Run the validation commands recorded in `.mex/verification.json` and `.graphify/verification.json` after source changes. Review whether a claim has become stale, not only whether a link still exists. Never store tokens, signed media URLs, browser storage or private source footage in these tracked knowledge layers.
