@@ -314,6 +314,17 @@ export function createPresetSlots(preset, scene = {}) {
   ];
 }
 
+export function sceneDirection(value) {
+  if (value === undefined || value === null) return undefined;
+  const direction = object(value);
+  return {
+    profileId: choice(direction.profileId, ['verified-news', 'psychology-insight', 'jelly-family-reenactment', 'unfinished-wish-lyrical-drama'], 'direction profile'),
+    durationBand: choice(direction.durationBand, ['short', 'standard', 'long'], 'direction duration band'),
+    stage: choice(direction.stage, ['hook', 'fact', 'insight', 'example', 'takeaway', 'context', 'reenactment', 'family', 'reflection', 'memory', 'turn', 'wish', 'afterglow', 'close'], 'direction stage'),
+    cameraMove: choice(direction.cameraMove, ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'], 'camera movement'),
+  };
+}
+
 export function sceneCaptions(value, duration) {
   if (value === undefined) return undefined;
   if (!Array.isArray(value) || value.length > 200) throw new HttpError(400, 'Captions must be an array of at most 200 cues');
@@ -355,6 +366,7 @@ export function scenes(value) {
     const validatedSlots = sceneSlots(scene.slots);
     const captions = sceneCaptions(scene.captions, scene.duration);
     const captionEffect = scene.captionEffect === undefined ? undefined : choice(scene.captionEffect, ['instant', 'typewriter'], 'caption effect');
+    const direction = sceneDirection(scene.direction);
     return {
       id,
       title: text(scene.title, 'scene title', 160, '장면'),
@@ -362,6 +374,7 @@ export function scenes(value) {
       duration: scene.duration,
       ...(captions !== undefined ? { captions } : {}),
       ...(captionEffect !== undefined ? { captionEffect } : {}),
+      ...(direction ? { direction } : {}),
       background: scene.background,
       kind,
       layout,

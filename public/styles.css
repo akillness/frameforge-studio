@@ -431,6 +431,18 @@ dialog::backdrop { background: var(--overlay-backdrop); }
   .data-row { align-items: flex-start; flex-wrap: wrap; }
   .narration-panel .two-cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 }
+/* Applied direction profiles: preview moves the authored composition, not the fixed render credit band. */
+.preview-camera { position: absolute; inset: 0; overflow: hidden; transform-origin: center; }
+.preview[data-camera-playing="true"][data-camera-motion="zoom-in"] .preview-camera { animation: ff-camera-zoom-in var(--camera-duration, 5s) linear both; }
+.preview[data-camera-playing="true"][data-camera-motion="zoom-out"] .preview-camera { animation: ff-camera-zoom-out var(--camera-duration, 5s) linear both; }
+.preview[data-camera-playing="true"][data-camera-motion="pan-left"] .preview-camera { animation: ff-camera-pan-left var(--camera-duration, 5s) linear both; }
+.preview[data-camera-playing="true"][data-camera-motion="pan-right"] .preview-camera { animation: ff-camera-pan-right var(--camera-duration, 5s) linear both; }
+@keyframes ff-camera-zoom-in { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes ff-camera-zoom-out { from { transform: scale(1.06); } to { transform: scale(1); } }
+@keyframes ff-camera-pan-left { from { transform: scale(1) translateX(0); } to { transform: scale(1.06) translateX(-2.67%); } }
+@keyframes ff-camera-pan-right { from { transform: scale(1) translateX(0); } to { transform: scale(1.06) translateX(2.67%); } }
+.direction-profile-card { min-width: min(100%, 300px); }
+.direction-profile-card .panel-body > p:first-child { line-height: 1.55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }

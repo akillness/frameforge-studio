@@ -4,13 +4,14 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../server/app.mjs';
+import { applyDirectionProfile } from '../public/direction-profiles.js';
 
 const node = (id, type, config = {}) => ({ id, type, x: 0, y: 0, config });
 const graph = (nodes, pairs) => ({ name: 'Sequential data fixture', nodes, edges: pairs.map(([source, target], i) => ({ id: `edge-${i}`, source, target })) });
 const record = (run, id) => run.nodeRuns.find(item => item.nodeId === id);
 const scene = text => ({ id: 'fixture-scene', title: 'Fixture', text, kind: 'title', layout: 'center', duration: 1, background: '#173940' });
 
-async function fixture(t, body) {
+async function fixture(t, body, options = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), 'frameforge-sequential-'));
   const nativeFetch = globalThis.fetch;
   const queries = [], prompts = [];
@@ -31,7 +32,7 @@ async function fixture(t, body) {
       fetchTrends: async query => ({ trends: [{ keyword: `${query}-RESULT`, source: 'Fixture', url: 'https://fixture.invalid/trend' }], sources: [] }),
       runAgent: async (_agent, prompt) => { prompts.push(prompt); if (prompt.includes('FAIL_SCRIPT')) throw new Error('Fixture script failure'); const id = prompt.includes('BRANCH_A') ? 'branch-a' : prompt.includes('BRANCH_B') ? 'branch-b' : 'fixture-scene'; return { message: 'Fixture script', scenes: [{ ...scene(prompt), id }] }; },
     }, generation: { capability: async () => ({ available: true }), models: forbidden, modelSchema: async model => ({ id: model, type: 'image', parameters: [{ name: 'prompt', type: 'string', required: true }] }), estimate: async () => ({ cost: 1, currency: 'USD', quoted: true }), create: forbidden, submit: forbidden, status: forbidden },
-    renderer: forbidden, mediaOptions: { fetchImpl: forbidden }, youtubeOptions: { clientId: '', clientSecret: '', redirectUri: '', fetchImpl: forbidden }, publicationOptions: { fetchImpl: forbidden } });
+    renderer: options.renderer || forbidden, mediaOptions: { fetchImpl: forbidden }, youtubeOptions: { clientId: '', clientSecret: '', redirectUri: '', fetchImpl: forbidden }, publicationOptions: { fetchImpl: forbidden } });
     await new Promise(resolve => app.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${app.address().port}`;
   };
@@ -178,4 +179,49 @@ test('generate-only quote rejects a different saved branch and accepts the match
   const mismatch = await quote('generate-a');
   assert.equal(mismatch.status, 409, await mismatch.text());
   assert.deepEqual((await f.api(`/api/workflow-runs/${source.id}`)).nodeRuns, source.nodeRuns);
+});
+
+test('saved channel profiles survive the workflow snapshot, storyboard, layout and render input', async t => {
+  const rendered = [];
+  const f = await fixture(t, graph([
+    node('script', 'script', { agent: 'existing' }), node('board', 'storyboard'), node('layout', 'layout'), node('render', 'render'),
+  ], [['script', 'board'], ['board', 'layout'], ['layout', 'render']]), {
+    renderer: async episode => {
+      rendered.push(structuredClone(episode));
+      return { outputUrl: '/api/exports/synthetic-direction.mp4', filename: 'synthetic-direction.mp4', sha256: 'a'.repeat(64), size: 1, duration: 4, width: 1080, height: 1920 };
+    },
+  });
+  const baseScenes = Array.from({ length: 6 }, (_, index) => ({
+    id: `workflow-direction-${index + 1}`, title: `Synthetic scene ${index + 1}`,
+    text: `Fixture-only story line ${index + 1}; no real claim or person.`,
+    duration: 4, background: '#18324a', kind: 'title', layout: 'center',
+  }));
+  const cases = [
+    { id: 'jelly-family-reenactment', stage: 'reenactment', channel: '쩰리꾸미' },
+    { id: 'unfinished-wish-lyrical-drama', stage: 'afterglow', channel: '미완성 소원 보관소' },
+  ];
+
+  for (const expected of cases) {
+    const current = (await f.api('/api/state')).episodes.find(item => item.id === f.episode.id);
+    const profiled = applyDirectionProfile({ ...current, scenes: baseScenes }, expected.id);
+    const saved = await f.api(`/api/episodes/${current.id}`, 'PUT', { expectedVersion: current.version, scenes: profiled.scenes });
+    assert.ok(saved.scenes.some(scene => scene.direction?.stage === expected.stage), `${expected.channel} fixture contains its intended stage`);
+
+    const run = await f.execute('script', {
+      selectedStages: ['script', 'board', 'layout', 'render'], startStage: undefined, expectedEpisodeVersion: saved.version,
+    });
+    assert.equal(run.status, 'completed', JSON.stringify(run));
+    assert.equal(run.episodeSnapshot.scenes[0].direction.profileId, expected.id);
+    for (const nodeId of ['script', 'board', 'layout']) {
+      const output = record(run, nodeId).output;
+      assert.ok(output.scenes.length > 0, `${nodeId} produced scenes`);
+      assert.ok(output.scenes.every(scene => scene.direction.profileId === expected.id), `${nodeId} preserves ${expected.id}`);
+    }
+    const render = record(run, 'render').output;
+    assert.ok(render.sceneSnapshot.every(scene => scene.direction.profileId === expected.id), 'render receipt preserves the profile');
+    assert.ok(rendered.at(-1).scenes.every(scene => scene.direction.profileId === expected.id), 'renderer receives the saved profile');
+    assert.equal(render.sceneSnapshot.find(scene => scene.direction.stage === expected.stage).direction.cameraMove,
+      expected.id === 'jelly-family-reenactment' ? 'pan-left' : 'zoom-out');
+  }
+  assert.equal(rendered.length, cases.length);
 });

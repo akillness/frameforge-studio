@@ -2,6 +2,16 @@
 
 FrameForge keeps the supplied sage/white FRAME direction and borrows Premiere's **task-oriented panel hierarchy**, not its complete feature set or a dark skin. The source-backed [research report](../llm-wiki/wiki/reports/premiere-workspace-2026-10-20.md) separates Adobe observations, design inferences and implemented behavior.
 
+## Direction profiles — isolated implementation
+
+In **템플릿**, select a project, then choose **현재 초안에 연출 적용** on a profile. **확인해봄 · 사실 뉴스** assigns hook, verified-fact and closing beats; **심리 인사이트 · 설명/해석** assigns hook, interpretation, example, takeaway and close. Both distinguish verified facts from interpretation, avoid unsupported certainty, and require confirmed source/sponsorship details.
+
+Two additional profiles are available: **쩰리꾸미 · 재연/가족 이야기** (`jelly-family-reenactment`) structures a fictionalized family reenactment through hook, context, reenactment, family, reflection and close; **미완성 소원 보관소 · 서정적 드라마** (`unfinished-wish-lyrical-drama`) shapes memory and an unfinished wish through hook, memory, turn, wish, afterglow and close. The first must not imply a real family's experience; where minors may be involved, avoid identifying details, faces and private stories. The second must not present fiction as a real memoir. Neither profile assumes use of real people, families, minors or personal information. For any real-person material, footage or voice, independently confirm rights, consent and privacy permission; profiles do not grant or guarantee them. Both recommend a restrained, warm/lyrical narration style and separately cleared music, but create or attach no audio.
+
+Each applied scene records profile ID, genre, total-duration band, stage and camera move. Applying changes the in-memory draft only and preserves scene IDs, text, media, source/rights and audio fields. Existing timed captions remain unchanged; absent captions are drafted from scene text, distributed by text length across scene duration. Timing is not verified voice sync. Camera moves are render-direction metadata, not a new media track.
+
+Apply does not save or render. Save explicitly, then start any MP4 export separately. The fixture coverage in `tests/workflow-sequential-node-data.test.mjs` uses synthetic scenes: after saving either new profile, it asserts profile metadata in the workflow episode snapshot, storyboard and layout outputs, render snapshot and renderer input, including the expected stage camera move. This is scoped regression coverage, not evidence of an operational deployment, a production render, or application to a real channel. No production rollout is recorded here.
+
 ## Blog operations — 2026-10-25
 
 The sidebar's `/blog.html` is a separate multi-blog workspace, not a replacement video editor. Use the Korean [blog workflow runbook](blog-workflow.md) for canonical source conflicts, five account tabs, Jev prerequisites, version-bound owner/Git approvals, draft-only scheduling and pending verification. Public destination discovery is not login, publication or deployment proof; existing video behavior remains unchanged.

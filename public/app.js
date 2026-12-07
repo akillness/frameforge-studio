@@ -3,6 +3,7 @@ import {episodeChanges,changesHtml,historyReason} from './history.js';
 import { createWorkspaceLayout, createOperationalWorkspace } from './workspace.js';
 import { createProductionTools } from './production-tools.js';
 import { createContextMenu, installInfoTooltips } from './context-menu.js';
+import { applyDirectionProfile, listDirectionProfiles } from './direction-profiles.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -1245,7 +1246,7 @@ function mountMusicGeneration(dialog) {
   if (!owner || !section) return;
   let model = musicGenerationStates.get(owner);
   if (!model) {
-    model = {open:false,transport:'api',models:[],model:'',prompt:'',params:{},schema:null,quote:null,job:null,selected:'',rights:false,error:'',loading:false,submitting:false};
+    model = {open:false,transport:'api',models:[],model:'',prompt:'',params:{},schema:null,schemaLoading:false,quote:null,job:null,selected:'',rights:false,error:'',loading:false,submitting:false};
     musicGenerationStates.set(owner,model);
   }
   const host = document.createElement('div');
@@ -1299,13 +1300,13 @@ function mountMusicGeneration(dialog) {
       updateButtons();
       return;
     }
-    const form=model.open ? `<div data-music-form><label>음악 생성 연결<select aria-label="음악 생성 연결" data-music-transport><option value="api" ${model.transport==='api'?'selected':''}>API</option><option value="cli" ${model.transport==='cli'?'selected':''}>CLI</option></select></label><label>음악 생성 모델<select aria-label="음악 생성 모델" data-music-model data-models-key="${esc(modelsKey)}">${modelOptionsHtml}</select></label><label>음악 생성 프롬프트<textarea aria-label="음악 생성 프롬프트" data-music-prompt maxlength="10000">${esc(model.prompt)}</textarea></label><div data-music-fields data-schema-key="${esc(schemaKey)}">${schemaFieldsHtml}</div><button type="button" data-music-action="quote" ${model.loading || unknown?'disabled':''}>음악 생성 견적</button><div data-music-quote>${quoteHtml}</div><div data-music-cancel-slot>${cancelHtml}</div></div>` : '<button type="button" data-music-action="open">음악 생성 열기</button>';
+    const form=model.open ? `<div data-music-form><label>음악 생성 연결<select aria-label="음악 생성 연결" data-music-transport><option value="api" ${model.transport==='api'?'selected':''}>API</option><option value="cli" ${model.transport==='cli'?'selected':''}>CLI</option></select></label><label>음악 생성 모델<select aria-label="음악 생성 모델" data-music-model data-models-key="${esc(modelsKey)}">${modelOptionsHtml}</select></label><label>음악 생성 프롬프트<textarea aria-label="음악 생성 프롬프트" data-music-prompt maxlength="10000">${esc(model.prompt)}</textarea></label><div data-music-fields data-schema-key="${esc(schemaKey)}">${schemaFieldsHtml}</div><button type="button" data-music-action="quote" ${model.loading || model.schemaLoading || !model.schema || model.schema.id!==model.model || unknown?'disabled':''}>음악 생성 견적</button><div data-music-quote>${quoteHtml}</div><div data-music-cancel-slot>${cancelHtml}</div></div>` : '<button type="button" data-music-action="open">음악 생성 열기</button>';
     host.innerHTML=`<section class="section-spacer" aria-label="음악 생성"><h4>Higgsfield 음악 생성</h4><p class="hint">견적과 승인 없이 생성하지 않습니다. 실제 제공자 가용성과 가격은 요청 시 확인합니다.</p><div data-music-unknown>${unknownHtml}</div><div data-music-error>${errorHtml}</div>${form}<div data-music-job>${jobHtml}</div></section>`;
     updateButtons();
   };
   model.renderCurrent=renderPanel;
   const updateButtons = () => {
-    const quoteBtn=host.querySelector('[data-music-action="quote"]'); if (quoteBtn) quoteBtn.disabled=model.loading || blocked();
+    const quoteBtn=host.querySelector('[data-music-action="quote"]'); if (quoteBtn) quoteBtn.disabled=model.loading || model.schemaLoading || !model.schema || model.schema.id!==model.model || blocked();
     const submit=host.querySelector('[data-music-action="submit"]'); if (submit) submit.disabled=!quoteValid() || model.loading || blocked();
     const apply=host.querySelector('[data-music-action="apply"]'); if (apply) { const reason=projectEditReason(owner); apply.disabled=!model.selected || !model.rights || model.loading || Boolean(reason); apply.title=reason; }
   };
@@ -1324,18 +1325,19 @@ function mountMusicGeneration(dialog) {
     }
   };
   const loadSchema = async () => {
-    const requested=model.model, transport=model.transport;
-    model.schema=null; model.params={}; model.quote=null;
-    if (!requested) { renderPanel(); return; }
+    const requested=model.model, transport=model.transport, epoch=model.schemaEpoch=(model.schemaEpoch || 0)+1;
+    model.schema=null; model.schemaLoading=Boolean(requested); model.params={}; model.quote=null;
+    renderPanel();
+    if (!requested) return;
     try {
       const schema=await api(`/api/generation/models?transport=${encodeURIComponent(transport)}&model=${encodeURIComponent(requested)}`);
-      if (!live() || model.model!==requested || model.transport!==transport) return;
+      if (!live() || model.schemaEpoch!==epoch || model.model!==requested || model.transport!==transport) return;
       if (schema.id!==requested || schema.type!=='audio' || schema.transport && schema.transport!==transport) throw new Error('선택한 모델은 확인된 음악 모델이 아닙니다.');
       model.schema=schema;
       for (const field of schema.parameters || []) if (field.name!=='prompt' && field.default!==undefined && field.default!==null) model.params[field.name]=field.default;
       model.error='';
-    } catch (error) { if (live() && model.model===requested && model.transport===transport) model.error=`모델 설정을 확인하지 못했습니다: ${error.message}`; }
-    renderPanel();
+    } catch (error) { if (live() && model.schemaEpoch===epoch && model.model===requested && model.transport===transport) model.error=`모델 설정을 확인하지 못했습니다: ${error.message}`; }
+    if (live() && model.schemaEpoch===epoch && model.model===requested && model.transport===transport) { model.schemaLoading=false; renderPanel(); }
   };
   const loadModels = async () => {
     const transport=model.transport;
@@ -1388,7 +1390,7 @@ function mountMusicGeneration(dialog) {
     else if (target.matches('[data-music-rights]')) { model.rights=target.checked; updateButtons(); }
   });
   host.addEventListener('change', event => {
-    if (event.target.matches('[data-music-transport]')) { model.transport=event.target.value; model.models=[]; model.model=''; model.schema=null; model.params={}; model.quote=null; model.requestId=null; model.error=''; renderPanel(); loadModels(); }
+    if (event.target.matches('[data-music-transport]')) { model.schemaEpoch=(model.schemaEpoch || 0)+1; model.transport=event.target.value; model.models=[]; model.model=''; model.schema=null; model.schemaLoading=false; model.params={}; model.quote=null; model.requestId=null; model.error=''; renderPanel(); loadModels(); }
     else if (event.target.matches('[data-music-model]')) { model.model=event.target.value; model.requestId=null; loadSchema(); }
   });
   host.addEventListener('click', async event => {
@@ -1452,6 +1454,7 @@ function mountMusicGeneration(dialog) {
     finally { if (model.operationEpoch===operation) { model.loading=false; model.submitting=false; model.renderCurrent?.(); } }
   });
   renderPanel();
+  if (model.model && (!model.schema || model.schemaLoading)) loadSchema();
   pollJob();
 }
 function inspectorHtml(scene) {
@@ -1466,6 +1469,9 @@ function updatePreview() {
   preview.style.backgroundColor = safeColor(scene.background);
   preview.dataset.format = episode.format;
   preview.dataset.layout = scene.layout;
+  preview.dataset.cameraMotion = scene.direction?.cameraMove || 'none';
+  preview.dataset.cameraPlaying = String(playing);
+  preview.style.setProperty('--camera-duration', `${Math.max(0.5, Number(scene.duration) || 5)}s`);
   const exportWidth = episode.format === '16:9' ? 1920 : 1080;
   let media = '';
   if (scene.assetUrl) media = scene.kind === 'video' ? `<video src="${safeUrl(scene.assetUrl)}" muted playsinline ${playing ? 'autoplay' : ''} loop></video>` : `<img src="${safeUrl(scene.assetUrl)}" alt="장면에 업로드한 이미지">`;
@@ -1496,9 +1502,9 @@ function updatePreview() {
         <span class="slot-resize-handle" title="크기 조절">◢</span>
       </div>`;
     }).join('');
-    preview.innerHTML = `${media}<div class="preview-slots-layer">${slotsHtml}</div>${Array.isArray(scene.captions) && !slots.some(slot => slot.role === 'subtitle-layer') ? '<div class="preview-copy center"><div class="scene-text" data-preview-caption></div></div>' : ''}<div class="preview-footer"><span>FRAMEFORGE · MULTI-SLOT</span><span>${String(sceneIndex + 1).padStart(2,'0')}</span></div>`;
+    preview.innerHTML = `<div class="preview-camera">${media}<div class="preview-slots-layer">${slotsHtml}</div>${Array.isArray(scene.captions) && !slots.some(slot => slot.role === 'subtitle-layer') ? '<div class="preview-copy center"><div class="scene-text" data-preview-caption></div></div>' : ''}<div class="preview-footer"><span>FRAMEFORGE · MULTI-SLOT</span><span>${String(sceneIndex + 1).padStart(2,'0')}</span></div></div>`;
   } else {
-    preview.innerHTML = `${media}<div class="preview-copy ${['center','lower-third','split'].includes(scene.layout) ? scene.layout : 'center'}"><span class="scene-overline">${esc(scene.title || 'YOUR NEXT STORY')}</span><div class="scene-text" ${Array.isArray(scene.captions) ? 'data-preview-caption' : ''}>${Array.isArray(scene.captions) ? '' : esc(scene.text || '여기에 이야기를 담아보세요')}</div></div><div class="preview-footer"><span>FRAMEFORGE</span><span>${String(sceneIndex + 1).padStart(2,'0')}</span></div>`;
+    preview.innerHTML = `<div class="preview-camera">${media}<div class="preview-copy ${['center','lower-third','split'].includes(scene.layout) ? scene.layout : 'center'}"><span class="scene-overline">${esc(scene.title || 'YOUR NEXT STORY')}</span><div class="scene-text" ${Array.isArray(scene.captions) ? 'data-preview-caption' : ''}>${Array.isArray(scene.captions) ? '' : esc(scene.text || '여기에 이야기를 담아보세요')}</div></div><div class="preview-footer"><span>FRAMEFORGE</span><span>${String(sceneIndex + 1).padStart(2,'0')}</span></div></div>`;
   }
   const video = $('video',preview);
   if (video && Number(scene.trimStart) > 0) video.addEventListener('loadedmetadata', () => { video.currentTime = Math.min(Number(scene.trimStart), Math.max(0,video.duration - 0.01)); }, {once:true});
@@ -1540,7 +1546,13 @@ function trendsView() {
     `<div class="source-note">${esc(sourceNote)}</div><div class="research-grid"><section class="panel"><div class="panel-header"><div><span class="eyebrow">COLLECTOR STATUS</span><h2>수집 상태</h2></div><span class="badge ${statusTone}">${esc(status)}</span></div><div class="panel-body"><div class="two-cols"><div><p class="hint">마지막 수집</p><strong>${lastRun?.completedAt ? date(lastRun.completedAt) : '아직 없음'}</strong></div><div><p class="hint">다음 수집</p><strong>${collector.nextDueAt ? date(collector.nextDueAt) : enabled ? '예약 대기' : '자동 수집 꺼짐'}</strong></div><div><p class="hint">수집 주기</p><strong>${esc(trendInterval(settings.intervalMs))}</strong></div><div><p class="hint">보존 기간</p><strong>${esc(trendDays(settings.retentionMs))}</strong><span class="hint"> · 오래된 트렌드 스냅샷만 정리</span></div></div>${lastRun?.error ? `<p class="danger" role="alert">${esc(lastRun.error)}</p>` : ''}<form id="trend-settings-form" class="section-spacer"><div class="two-cols"><label>자동 수집<input name="enabled" type="checkbox" ${enabled ? 'checked' : ''}></label><label>수집 주기 (시간)<input name="intervalHours" type="number" min="1" max="168" step="1" value="${intervalHours}"></label></div><button class="small" type="submit">설정 저장</button><p class="hint" style="margin-top:12px">자동 수집은 기본 꺼짐이며, 켜면 서버 재시작 후에도 설정을 유지합니다.</p></form></div></section><section class="panel"><div class="panel-header"><h2>인기 키워드</h2><span class="badge">최근 14일</span></div><div class="panel-body">${popular.length ? `<div class="row" style="flex-wrap:wrap">${popular.map(item => `<button class="small quiet" data-action="trend-popular" data-query="${esc(item.keyword)}">${esc(item.keyword)} · ${Number(item.count) || 0}</button>`).join('')}</div>` : '<p class="empty">최근 14일 동안 수집된 인기 키워드가 없습니다.</p>'}</div></section></div><section class="panel section-spacer"><div class="panel-header"><div><h2>소재 보관함</h2><p class="hint">${records.length}개 표시 · 검색 결과는 서버에서 제한됩니다.</p></div><form id="trend-search-form" class="row"><label class="sr-only" for="trend-query">키워드 검색</label><input id="trend-query" name="query" maxlength="300" placeholder="키워드 검색"><button class="small" type="submit">검색</button></form></div><div class="data-list">${records.length ? records.map(trend => `<div class="data-row"><div><h3>${esc(trend.keyword)}</h3><p>${esc(trend.source || '수동 기록')} · ${date(trend.capturedAt || trend.lastCapturedAt || trend.createdAt)} ${trend.selected ? ' · 선택됨' : ''}</p>${trend.url ? `<a class="hint" href="${safeUrl(trend.url)}" target="_blank" rel="noopener noreferrer">원문 확인 ↗</a>` : ''}${trendMediaHtml(trend) ? `<p>${trendMediaHtml(trend)}</p>` : ''}</div><div class="row"><button class="small quiet" data-action="trend-select" data-keyword="${esc(trend.keyword)}" data-selected="${trend.selected ? 'false' : 'true'}">${trend.selected ? '선택 해제' : '선택'}</button><button class="small" data-action="trend-episode" data-keyword="${esc(trend.keyword)}">에피소드로 만들기</button></div></div>`).join('') : '<div class="empty">아직 수집한 소재가 없습니다.<br>지금 수집하거나 관심 키워드를 직접 기록하세요.</div>'}</div></section><section class="panel section-spacer"><div class="panel-header"><h2>최근 수집 기록</h2><span class="badge">${runs.length}건</span></div>${runs.length ? runs.map(run => `<div class="data-row"><div><h3>${esc(run.status === 'completed' ? '수집 완료' : '수집 실패')}</h3><p>${date(run.completedAt || run.startedAt)} · ${Number(run.inserted) || 0}개 추가 · ${Number(run.pruned) || 0}개 정리</p></div><span class="badge ${run.status === 'completed' ? 'lime' : 'coral'}">${esc(run.status)}</span></div>`).join('') : '<div class="empty">아직 수집 실행 기록이 없습니다.</div>'}</section><section class="panel section-spacer"><div class="panel-header"><h2>키워드 직접 기록</h2></div><form class="panel-body" id="trend-form"><label>키워드<input name="keyword" required maxlength="300" placeholder="지금 사람들이 궁금해하는 것"></label><label>출처<select name="source"><option>Naver</option><option>Google</option><option>YouTube</option><option>직접 조사</option></select></label><label>원문 링크<input name="url" type="url" required placeholder="https://..."></label><button class="primary" type="submit">소재 저장</button><p class="hint" style="margin-top:14px">관심도와 사실 여부는 원문을 확인해 판단하세요.</p></form></section><section class="panel section-spacer"><div class="panel-header"><h2>연출 레퍼런스</h2><button class="small" data-action="new-reference">＋ 레퍼런스 추가</button></div>${state.references.length ? state.references.map(reference => `<div class="data-row"><div><h3>${esc(reference.title)}</h3><p>${esc(categoryNames[reference.category] || reference.category)} · ${esc(reference.notes)}</p></div><a href="${safeUrl(reference.url)}" target="_blank" rel="noopener noreferrer">원본 보기 ↗</a></div>`).join('') : '<div class="empty">같은 카테고리 크리에이터의 구도, 템포, 자막 스타일을 기록하세요.</div>'}</section>`;
 }
 function templatesView() {
-  return heading('템플릿', '장면 구조를 불러와 현재 에피소드에 적용합니다.', episode ? '<button data-action="save-template">현재 장면을 템플릿으로 저장</button>' : '') + `<div class="cards">${state.templates.map(template => `<article class="panel"><div class="template-art" style="background:${safeColor(template.scenes?.[0]?.background)}">${esc(template.scenes?.[0]?.text || template.name)}</div><div class="template-info"><div class="row between"><h2>${esc(template.name)}</h2><span class="badge">${esc(template.format)}</span></div><p>${esc(categoryNames[template.category] || template.category)} · ${template.scenes?.length || 0} 장면</p><button class="small" data-action="apply-template" data-id="${esc(template.id)}">${episode ? '현재 에피소드에 적용' : '에피소드를 먼저 선택하세요'}</button></div></article>`).join('')}</div><p class="footnote">템플릿을 적용하면 현재 장면이 변경됩니다. 적용 전 버전은 제작 히스토리에 남습니다.</p>`;
+  const duration = episode?.scenes?.reduce((sum, scene) => sum + Number(scene.duration || 0), 0) || 0;
+  const durationBand = duration < 30 ? 'short' : duration <= 60 ? 'standard' : 'long';
+  const canApply = Boolean(episode && canMutate() && !projectEditReason());
+  const directionCards = listDirectionProfiles().map(profile => `<article class="panel direction-profile-card"><div class="panel-header"><div><span class="eyebrow">연출 전략 · ${esc(profile.genre)}</span><h2>${esc(profile.label)}</h2></div><span class="badge">${episode ? `${duration.toFixed(1)}초 · ${episode.scenes.length}장면` : '프로젝트 선택 필요'}</span></div><div class="panel-body"><p>${esc(profile.policy)}</p><p class="hint">${esc(profile.audioPolicy)}</p><p class="hint">장면 순서에 맞춰 ${esc(profile.stages.join(' → '))} 단계로 연출합니다${episode ? ` · 길이 구간 ${esc(durationBand)}` : ''}.</p><button type="button" class="primary small" data-action="apply-direction-profile" data-profile-id="${esc(profile.id)}" ${canApply ? '' : 'disabled'}>${episode ? '현재 초안에 연출 적용' : '프로젝트를 먼저 선택하세요'}</button></div></article>`).join('');
+  return heading('템플릿', '장면 구조와 연출 전략을 구분해 적용합니다. 연출 적용은 현재 초안에만 반영되며 저장·렌더는 별도입니다.', episode ? '<button data-action="save-template">현재 장면을 템플릿으로 저장</button>' : '') +
+    `<section class="section-spacer" aria-label="연출 전략 프로필"><h2>연출 전략 프로필</h2><p class="hint">적용은 장면 ID·본문·미디어·출처·권리·오디오를 보존합니다. 기존 타임코드 자막은 그대로 유지하고, 자막이 없는 장면은 기존 텍스트에서 단계별 큐를 만듭니다. 큐 타이밍은 길이 비례 초안이며 실제 음성 싱크는 보장하지 않습니다.</p><div class="cards">${directionCards}</div><p class="footnote">음성·음악은 생성하거나 자동 첨부하지 않습니다. 광고·협찬 여부와 출처는 실제 확인 후 별도로 기록하세요.</p></section>` +
+    `<section class="section-spacer"><h2>장면 레이아웃 템플릿</h2><div class="cards">${state.templates.map(template => `<article class="panel"><div class="template-art" style="background:${safeColor(template.scenes?.[0]?.background)}">${esc(template.scenes?.[0]?.text || template.name)}</div><div class="template-info"><div class="row between"><h2>${esc(template.name)}</h2><span class="badge">${esc(template.format)}</span></div><p>${esc(categoryNames[template.category] || template.category)} · ${template.scenes?.length || 0} 장면</p><button class="small" data-action="apply-template" data-id="${esc(template.id)}">${episode ? '현재 에피소드에 적용' : '에피소드를 먼저 선택하세요'}</button></div></article>`).join('')}</div><p class="footnote">레이아웃 템플릿 적용은 기존 장면 템플릿 동작을 그대로 사용합니다.</p></section>`;
 }
 function historyView() {
   const selected=history.find(item=>item.version===historyVersion) || history[0];
@@ -2090,7 +2102,7 @@ async function handleAction(button) {
   if (action === 'close-project-tool') { closeProjectTool(); return; }
   if (action === 'unarchive-project') { archiveProject(button.dataset.id,true); return; }
   if (action === 'inspect-archived') { await runProjectMenuAction('open-project',{targetId:button.dataset.id}); return; }
-  if (episode && ['save','render','restore-episode','save-history-draft','narrate-scene','narrate-all','load-narration-result','apply-layout-preset','add-slot','delete-slot','upload-slot-media','remove-slot-media','add-scene','duplicate-scene','delete-scene','move-left','move-right','add-caption','delete-caption','upload-audio','remove-audio','upload','remove-media','apply-template'].includes(action)) requireProjectEdit();
+  if (episode && ['save','render','restore-episode','save-history-draft','narrate-scene','narrate-all','load-narration-result','apply-layout-preset','add-slot','delete-slot','upload-slot-media','remove-slot-media','add-scene','duplicate-scene','delete-scene','move-left','move-right','add-caption','delete-caption','upload-audio','remove-audio','upload','remove-media','apply-template','apply-direction-profile'].includes(action)) requireProjectEdit();
   if (action === 'edit-graph-node') { editGraphNode(button.dataset.id); return; }
   if (action === 'edit-graph-edge') { editGraphEdge(Number(button.dataset.index)); return; }
   if (action === 'graph-pan') { const dir=button.dataset.dir; const delta={left:[GRAPH_PAN_STEP,0],right:[-GRAPH_PAN_STEP,0],up:[0,GRAPH_PAN_STEP],down:[0,-GRAPH_PAN_STEP]}[dir] || [0,0]; graphPanBy(delta[0],delta[1]); return; }
@@ -2303,6 +2315,7 @@ async function handleAction(button) {
   else if (action === 'render') { const targetId=episode?.id; if (activeRenderForVersion()) throw new Error('이 프로젝트 버전의 렌더가 이미 대기 중이거나 진행 중입니다. 출처와 상태를 확인하세요.'); await save(true); if (!targetId || episode?.id !== targetId) throw new Error('프로젝트가 바뀌었습니다. 내보내기 대상을 다시 확인하세요.'); const job = await post(`/api/episodes/${targetId}/render`,{expectedVersion:episode.version}); state.jobs=state.jobs.filter(item=>item.id!==job.id); state.jobs.push(job); render(); toast('수동 MP4 내보내기를 시작했습니다. 워크플로 렌더와 분리된 상태를 확인하세요.'); }
   else if (action === 'save-template') { if (!episode) return; openModal('내 템플릿 저장', `<label>템플릿 이름<input name="name" required value="${esc(episode.title)} 템플릿"></label><label>콘텐츠 유형<select name="category">${categoryOptions(episode.category)}</select></label>`, async data => { await post('/api/templates',{...data,format:episode.format,scenes:episode.scenes}); await refresh(); render(); toast('템플릿을 저장했습니다.'); },'저장'); }
   else if (action === 'apply-template') { if (!episode) { toast('프로젝트를 먼저 만들어 주세요.',true); return; } const targetId=episode.id,templateId=button.dataset.id; await save(true); if (episode?.id !== targetId) throw new Error('프로젝트가 바뀌었습니다. 적용 대상을 다시 확인하세요.'); const result=await post(`/api/episodes/${targetId}/template`,{templateId}); cacheEpisode(result); if (reconcileEpisode(result)) { sceneIndex = 0; view = 'workflow'; } closeProjectOverlays(); await refresh(); render(); toast('템플릿 적용 기록을 저장했습니다.'); }
+  else if (action === 'apply-direction-profile') { if (!episode) throw new Error('프로젝트를 먼저 선택하세요.'); const targetId=episode.id; stopPlayback(); episode=applyDirectionProfile(episode,button.dataset.profileId); if (episode.id !== targetId) throw new Error('프로젝트가 바뀌어 적용을 취소했습니다.'); sceneIndex=Math.min(sceneIndex,episode.scenes.length-1); markDirty(); render(); toast('연출 프로필을 현재 초안에 적용했습니다. 변경 저장 후 MP4를 렌더할 수 있습니다.'); }
   else if (action === 'refresh-trends') { const result = await post('/api/trends/refresh'); await refresh(); render(); const sources = Array.isArray(result.sources) ? result.sources : Object.values(result.sources || {}); const errors = sources.filter(source => source.error || source.ok === false || source.status === 'error'); toast(errors.length ? `수집 결과를 확인하세요: ${errors.map(source => source.error || source.message || '일부 출처 연결 실패').join(' · ')}` : `${result.trends?.length || 0}개의 트렌드를 수집했습니다.`,errors.length > 0); }
   else if (action === 'trend-episode') { newEpisode(button.dataset.keyword || ''); }
   else if (action === 'trend-select') { await post('/api/trends/select',{keyword:button.dataset.keyword,selected:button.dataset.selected === 'true'}); await refresh(); render(); }

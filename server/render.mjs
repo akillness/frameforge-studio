@@ -6,6 +6,7 @@ import { execute, executeWithStreams } from './process.mjs';
 import { requiredMediaCredits } from './media-credits.mjs';
 import { sceneCaptions, episodeMusic } from './validation.mjs';
 import { canonicalJson } from './graph.mjs';
+import { cameraMotionFilter } from '../public/direction-profiles.js';
 
 export const dimensions = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080] };
 const MEDIA_FORMATS = {
@@ -436,8 +437,9 @@ export async function renderEpisode(episode, { dataDir, musicIntegrity, sceneInt
       const creditFilter = plan.credits
         ? `,scale=${w}:${plan.credits.contentHeight}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:0:color=black,setsar=1,drawtext=textfile=scene-${i}-credits.txt:expansion=none:${process.platform === 'win32' ? 'fontfile=credit-font.ttf' : "font='Noto Sans CJK KR'"}:fontsize=${plan.credits.fontSize}:fontcolor=white:line_spacing=${plan.credits.lineSpacing}:x=${plan.credits.padding}:y=${plan.credits.contentHeight + plan.credits.padding / 2}`
         : '';
+      const cameraFilter = cameraMotionFilter(scene.direction?.cameraMove || 'none', w, h, duration);
       if (!plan.hasSlots) {
-        const filter = `${base},setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=${duration},subtitles=scene-${i}.ass${creditFilter}`;
+        const filter = `${base},setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=${duration},subtitles=scene-${i}.ass${cameraFilter}${creditFilter}`;
         filterArgs = ['-vf', filter];
       } else {
         const chains = [`[0:v]${base},setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=${duration}[v0]`];
@@ -479,7 +481,7 @@ export async function renderEpisode(episode, { dataDir, musicIntegrity, sceneInt
           chains.push(`[${currentLabel}]subtitles=scene-${i}-global.ass[${globalLabel}]`);
           currentLabel = globalLabel;
         }
-        chains.push(`[${currentLabel}]null${creditFilter}[vout]`);
+        chains.push(`[${currentLabel}]null${cameraFilter}${creditFilter}[vout]`);
         filterArgs = ['-filter_complex', chains.join(';')];
         videoMap = '[vout]';
       }
